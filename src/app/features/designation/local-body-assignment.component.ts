@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
+import { BranchApi } from '../../core/services/municipal-api.service';
 
 @Component({
   selector: 'app-local-body-assignment',
@@ -32,6 +33,16 @@ import { environment } from '../../../environments/environment';
             </select>
           </div>
         </div>
+
+        <div style="margin-top:12px">
+          <label>কোন বিভাগ/শাখায় (ঐচ্ছিক)</label>
+          <select style="width:100%;padding:9px;border:1px solid #d1d5db;border-radius:8px" [(ngModel)]="form.branchId">
+            <option value="">— শাখা লাগবে না (যেমন মেয়র) —</option>
+            @for (b of branches(); track b.id) { <option [value]="b.id">{{ b.label }}</option> }
+          </select>
+          <small style="color:#6b7280">বিভাগীয় কর্মকর্তা হলে তার বিভাগ/শাখা বাছুন, নইলে সে নিজের বিভাগের আপত্তি আলাদা করে দেখতে পাবে না।</small>
+        </div>
+
         <div style="margin-top:12px">
           <label>কবে থেকে *</label>
           <input type="date" style="width:100%;padding:9px;border:1px solid #d1d5db;border-radius:8px" [(ngModel)]="form.fromDate" />
@@ -56,7 +67,9 @@ import { environment } from '../../../environments/environment';
           <tbody>
             @for (a of assignments(); track a.id) {
               <tr>
-                <td style="padding:10px;border-bottom:1px solid #eee"><strong>{{ a.designationNameBn || a.designationCode }}</strong></td>
+                <td style="padding:10px;border-bottom:1px solid #eee"><strong>{{ a.designationNameBn || a.designationCode }}</strong>
+                  @if (a.branchId) { <div style="font-size:12px;color:#6b7280">{{ branchName(a.branchId) }}</div> }
+                </td>
                 <td style="padding:10px;border-bottom:1px solid #eee">{{ getUserName(a.userId) }}</td>
                 <td style="padding:10px;border-bottom:1px solid #eee">{{ a.fromDate }}</td>
                 <td style="padding:10px;border-bottom:1px solid #eee">{{ a.hasSignature ? '✔ আছে' : '✘ নাই' }}</td>
@@ -78,15 +91,17 @@ import { environment } from '../../../environments/environment';
 })
 export class LocalBodyAssignmentComponent implements OnInit {
   private http = inject(HttpClient);
-  // FIX: সরাসরি 8095 না, Gateway দিয়ে - Enroll এর মতোই
+  private branchApi = inject(BranchApi);
   private base = environment.signatureUrl; // '/signature-service'
+
   err = signal(''); okMsg = signal('');
   designations = signal<any[]>([]);
   users = signal<any[]>([]);
   assignments = signal<any[]>([]);
+  branches = signal<{ id: number; label: string }[]>([]);
   myMunicipalityName = signal('আপনার পৌরসভা');
   myMunicipalityId = signal<number | null>(null);
-  form: any = { designationId: '', userId: '', fromDate: new Date().toISOString().slice(0, 10) };
+  form: any = { designationId: '', userId: '', branchId: '', fromDate: new Date().toISOString().slice(0, 10) };
 
   getMyMunicipalityId(): number | null { return this.myMunicipalityId(); }
 
@@ -111,18 +126,49 @@ export class LocalBodyAssignmentComponent implements OnInit {
           const name = cache[String(dmsUser.municipalityId)];
           if (name) this.myMunicipalityName.set(name);
         } catch {}
-        this.loadDesignations(); this.loadUsers(); this.loadAssignments(); return;
+        this.loadAll(); return;
       }
       const token = localStorage.getItem('token') || localStorage.getItem('accessToken') || '';
       if (token) {
         const payload = JSON.parse(atob(token.split('.')[1]));
         if (payload.municipalityId) {
           this.myMunicipalityId.set(Number(payload.municipalityId));
-          this.loadDesignations(); this.loadUsers(); this.loadAssignments(); return;
+          this.loadAll(); return;
         }
       }
     } catch {}
     this.err.set('আপনার পৌরসভা পাওয়া যায় নাই। আবার লগইন করেন।');
+  }
+
+  private loadAll(): void {
+    this.loadBranches(); this.loadDesignations(); this.loadUsers(); this.loadAssignments();
+  }
+
+  private LEVEL_BN: Record<string, string> = { DEPARTMENT: 'বিভাগ', BRANCH: 'শাখা', SUB_BRANCH: 'উপ-শাখা' };
+
+  /** "ট্যাক্স বিভাগ › ট্যাক্স আদায় শাখা" ধরনের পূর্ণ পথসহ তালিকা */
+  loadBranches(): void {
+    const mid = this.getMyMunicipalityId();
+    if (!mid) return;
+    this.branchApi.list(mid).subscribe({
+      next: (list: any[]) => {
+        const arr = Array.isArray(list) ? list : [];
+        const byId = new Map<number, any>(arr.map((b: any) => [Number(b.id), b]));
+        const path = (b: any, depth = 0): string => {
+          const p = b.parentId != null && depth < 5 ? byId.get(Number(b.parentId)) : null;
+          return p ? `${path(p, depth + 1)} › ${b.nameBn}` : b.nameBn;
+        };
+        this.branches.set(arr.filter((b: any) => b.active !== false).map((b: any) => ({
+          id: Number(b.id),
+          label: `${this.LEVEL_BN[b.level] ?? b.level}: ${path(b)}`,
+        })));
+      },
+      error: () => this.branches.set([]),
+    });
+  }
+
+  branchName(id: any): string {
+    return this.branches().find(b => String(b.id) === String(id))?.label ?? String(id);
   }
 
   loadDesignations(): void {
@@ -164,11 +210,7 @@ export class LocalBodyAssignmentComponent implements OnInit {
       next: (r) => {
         const list = r?.data?.content ?? r?.data ?? r?.content ?? r;
         const arr = Array.isArray(list) ? list : [];
-        // FIX: Backend signatureDocumentId পাঠায়, hasSignature বানিয়ে নিতে হবে
-        this.assignments.set(arr.map((a: any) => ({
-          ...a,
-          hasSignature: !!a.signatureDocumentId
-        })));
+        this.assignments.set(arr.map((a: any) => ({ ...a, hasSignature: !!a.signatureDocumentId })));
       },
       error: () => this.assignments.set([])
     });
@@ -178,24 +220,29 @@ export class LocalBodyAssignmentComponent implements OnInit {
     if (!this.form.designationId || !this.form.userId) { this.err.set('পদবী আর User ২টাই বাছুন।'); return; }
     const myMid = this.getMyMunicipalityId();
     if (!myMid) { this.err.set('আপনার নিজের কোনো পৌরসভা পাওয়া যায় নাই।'); return; }
-    const alreadyActive = this.assignments().some((a: any) =>
+
+    // একই পদবী + একই শাখায় সক্রিয় থাকলে আটকাবে
+    const sameSlot = (a: any) =>
       String(a.designationId) === String(this.form.designationId) &&
-      a.isActive !== false && a.status !== 'INACTIVE' && a.status !== 'ENDED' && a.status !== 'শেষ'
-    );
-    if (alreadyActive) {
+      String(a.branchId ?? '') === String(this.form.branchId ?? '') &&
+      a.isActive !== false && a.status !== 'INACTIVE' && a.status !== 'ENDED' && a.status !== 'শেষ';
+    const existing = this.assignments().find(sameSlot);
+    if (existing) {
       const dName = this.designations().find((d: any) => String(d.id) === String(this.form.designationId))?.designationNameBn || 'এই পদবীতে';
-      const existing = this.assignments().find((a: any) => String(a.designationId) === String(this.form.designationId) && a.isActive !== false);
-      this.err.set(`${dName} তে ${this.getUserName(existing?.userId)} ইতিমধ্যে সক্রিয় আছেন। আগে তার দায়িত্ব শেষ করুন, তারপর নতুন জনকে দিন।`);
+      const where = this.form.branchId ? ' (এই শাখায়)' : '';
+      this.err.set(`${dName}${where} ${this.getUserName(existing.userId)} ইতিমধ্যে সক্রিয় আছেন। আগে তার দায়িত্ব শেষ করুন, তারপর নতুন জনকে দিন।`);
       this.okMsg.set(''); return;
     }
+
     this.err.set(''); this.okMsg.set('');
     this.http.post<any>(`${this.base}/local-body/assignments`, {
       designationId: this.form.designationId,
       userId: this.form.userId,
+      branchId: this.form.branchId ? Number(this.form.branchId) : null,
       fromDate: this.form.fromDate,
       municipalityId: myMid
     }, { headers: { 'X-Municipality-Id': String(myMid) } }).subscribe({
-      next: () => { this.okMsg.set('দায়িত্ব দেওয়া হইছে।'); this.loadAssignments(); },
+      next: () => { this.okMsg.set('দায়িত্ব দেওয়া হইছে।'); this.form.branchId = ''; this.loadAssignments(); },
       error: (e) => this.err.set(e?.error?.message || e?.error?.error || 'সেভ হয় নাই।')
     });
   }

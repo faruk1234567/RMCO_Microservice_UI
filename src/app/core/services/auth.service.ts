@@ -31,7 +31,12 @@ export class AuthService {
     ) as 'BN' | 'EN';
   });
 
-  constructor(private http: HttpClient, private router: Router) {}
+  constructor(private http: HttpClient, private router: Router) {
+    // পেজ রিফ্রেশ বা নতুন ট্যাবেও পারমিশন সার্ভার থেকে সতেজ করে নেয়
+    if (this.tokenSignal() && this.currentUserSignal()) {
+      this.refreshPermissions();
+    }
+  }
 
   private loadUser(): AppUser | null {
     try {
@@ -115,6 +120,9 @@ export class AuthService {
 
           this.tokenSignal.set(token);
           this.currentUserSignal.set(updatedUser);
+
+          // নতুন পৌরসভার পারমিশন সার্ভার থেকে আনা
+          this.refreshPermissions();
         }),
         catchError((err) => throwError(() => err))
       );
@@ -216,6 +224,33 @@ export class AuthService {
 
     // ডিবাগ: লগইনের পর কয়টা role ও permission এলো
     console.log('LOGIN OK → roles:', roles, '| permissions count:', permissions.length);
+
+    // লগইন রেসপন্সে পারমিশন না এলেও সার্ভার থেকে সরাসরি এনে নেয়
+    this.refreshPermissions();
+  }
+
+  /**
+   * GET /me/permissions
+   * সার্ভার (DB) থেকে এই ইউজারের এখনকার পারমিশন এনে সেভ করে।
+   * এতে রোলে পারমিশন বদলালে বা পেজ রিফ্রেশ করলে নতুন তালিকা পাওয়া যায়।
+   */
+  refreshPermissions(): void {
+    if (!this.tokenSignal()) return;
+
+    this.http.get<any>(`${this.base}/me/permissions`).subscribe({
+      next: (res) => {
+        const list = res?.data ?? res;
+        const u = this.currentUserSignal();
+        if (!Array.isArray(list) || !u) return;
+
+        const updated: AppUser = { ...u, permissions: list };
+        localStorage.setItem(USER_KEY, JSON.stringify(updated));
+        this.currentUserSignal.set(updated);
+        console.log('PERMISSIONS refreshed →', list.length, list);
+      },
+      error: (e) =>
+        console.warn('permissions refresh failed, status =', e?.status),
+    });
   }
 
   logout(): void {
@@ -329,8 +364,9 @@ export class AuthService {
 
   /** GET /lookups/designations */
   getDesignations(): Observable<any> {
-  return this.http.get<any>(`${this.base}/lookups/DESIGNATION`);
-}
+    return this.http.get<any>(`${this.base}/lookups/DESIGNATION`);
+  }
+
   // ─── Users ──────────────────────────────────────────────
 
   /** GET /users/{id}/profile */

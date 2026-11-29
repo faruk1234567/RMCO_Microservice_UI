@@ -55,7 +55,17 @@
               {{ p.sourceType === 'GOVT_DIRECTIVE' ? 'পেজ ২-ক · সরকারি নির্দেশ' : 'পেজ ২ · কমিটির প্রস্তাব' }}
             </span>
           </td>
-          <td><span class="status" [attr.data-status]="p.status">{{ statusBn[p.status] || p.status }}</span></td>
+          <!-- স্ট্যাটাস: আপত্তি দিলে সবুজ Badge, না দিলে আগেরটা -->
+          <td>
+            @if (hasMyObjection(p)) {
+              <span class="status" data-status="OBJECTION_SUBMITTED" style="background:#e6f4ea;color:#137333;border:1px solid #a8dab5">
+                ✅ আপত্তি জমা দেওয়া হয়েছে
+              </span>
+              <div class="sub" style="margin-top:2px">{{ myObjectionNo(p) }}</div>
+            } @else {
+              <span class="status" [attr.data-status]="p.status">{{ statusBn[p.status] || p.status }}</span>
+            }
+          </td>
           <td>{{ p.prePublishedOn ? (p.prePublishedOn | date:'dd/MM/yyyy') : '—' }}</td>
           <td>{{ p.objectionDeadline ? (p.objectionDeadline | date:'dd/MM/yyyy') : '—' }}</td>
           <td class="actions">

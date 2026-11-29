@@ -1,4 +1,4 @@
-// O-03 : আপত্তির বিস্তারিত — ধাপের রেখা + "এখন আপনার কাজ"
+// O-03 : আপত্তির বিস্তারিত — ধাপের রেখা + "এখন আপনার কাজ" + অগ্রগতির ইতিহাস
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -6,16 +6,10 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ObjectionApi } from '../../core/services/municipal-api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { CommitteeSelectComponent } from './committee-select.component';
+import { DepartmentSelectComponent } from './department-select.component';
 import { MUNI_STYLES, RK, Recent, Row, errMsg, fmtDate, isUuid } from './municipal-shared';
+import { ACTION_BN, Action, STATUS_BN, can as canDo } from './objection-roles';
 
-const STATUS_BN: Record<string, string> = {
-  SUBMITTED: 'জমা হয়েছে',
-  COMMITTEE_REVIEW: 'কমিটিতে আছে',
-  WITH_DEPARTMENT: 'বিভাগে যাচাই চলছে',
-  PENDING_COMMITTEE_APPROVAL: 'কমিটির অনুমোদনের অপেক্ষায়',
-  APPROVED: 'গৃহীত (চূড়ান্ত)',
-  REJECTED: 'বাতিল (চূড়ান্ত)',
-};
 const KIND_BN: Record<string, string> = {
   REGISTERED_CUSTOMER: 'নিবন্ধিত নাগরিক', HOLDING_OWNER: 'হোল্ডিং মালিক',
   CITIZEN: 'নাগরিক', ORGANIZATION: 'প্রতিষ্ঠান',
@@ -31,16 +25,18 @@ const STEPS = [
 @Component({
   selector: 'app-objection-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, CommitteeSelectComponent],
+  imports: [CommonModule, FormsModule, RouterLink, CommitteeSelectComponent, DepartmentSelectComponent],
   styles: [MUNI_STYLES, `
     .stepper{display:flex;gap:8px;margin:14px 0 18px;flex-wrap:wrap}
     .step{flex:1;min-width:110px;text-align:center;padding:10px 6px;border-radius:8px;background:#eef1f2;color:#6b7780;font-size:14px}
     .step.done{background:#d9efe3;color:#0b6b46}
     .step.now{background:#0b6b46;color:#fff;font-weight:600}
+     .step{cursor:default;user-select:none}
+    .sd{font-size:11px;opacity:.85;margin-top:3px;font-weight:400}
     .big{font-size:16px;padding:12px 22px}
     .btn-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
-    .btn-danger{background:#b3261e;color:#fff;border:0;border-radius:6px;cursor:pointer}
     .todo{border-left:5px solid #0b6b46}
+    .tl{padding:8px 0;border-bottom:1px solid #eef1f2}
   `],
   template: `
     <div class="page-container">
@@ -55,16 +51,19 @@ const STEPS = [
       @if (loading()) { <div class="empty">লোড হচ্ছে...</div> }
 
       @if (o()) {
-        <div class="stepper">
+          <div class="stepper">
           @for (st of steps; track st.l; let i = $index) {
-            <div class="step" [class.done]="i < stepIndex()" [class.now]="i === stepIndex()">{{ st.l }}</div>
+            <div class="step" [class.done]="i < stepIndex()" [class.now]="i === stepIndex()">
+              {{ st.l }}
+              @if (stepDate(i)) { <div class="sd">{{ stepDate(i) }}</div> }
+            </div>
           }
         </div>
 
         <!-- এখন আপনার কাজ -->
         @switch (o()!['status']) {
           @case ('SUBMITTED') {
-            @if (can('MAYOR')) {
+            @if (can('FORWARD')) {
               <div class="card mb-2 todo"><div class="card-header"><h3>এখন আপনার কাজ: কমিটিতে পাঠান</h3></div><div class="card-body">
                 <div class="form-group"><label>কোন কমিটি <span class="required">*</span></label><app-committee-select [(value)]="fw.committeeId" /></div>
                 <div class="form-group"><label>মন্তব্য (ঐচ্ছিক)</label><textarea class="form-control" rows="2" [(ngModel)]="fw.comment"></textarea></div>
@@ -73,16 +72,16 @@ const STEPS = [
             }
           }
           @case ('COMMITTEE_REVIEW') {
-            @if (can('COMMITTEE')) {
+            @if (can('SEND_TO_DEPARTMENT')) {
               <div class="card mb-2 todo"><div class="card-header"><h3>এখন আপনার কাজ: বিভাগে পাঠান</h3></div><div class="card-body">
-                <div class="form-group"><label>কোন বিভাগ <span class="required">*</span></label><app-committee-select [(value)]="dp.departmentId" /></div>
+                <div class="form-group"><label>কোন বিভাগ <span class="required">*</span></label><app-department-select [(value)]="dp.departmentId" /></div>
                 <div class="form-group"><label>মন্তব্য (ঐচ্ছিক)</label><textarea class="form-control" rows="2" [(ngModel)]="dp.comment"></textarea></div>
                 <button class="btn btn-primary big" [disabled]="busy()" (click)="sendToDept()">বিভাগে পাঠান</button>
               </div></div>
             }
           }
           @case ('WITH_DEPARTMENT') {
-            @if (can('DEPARTMENT')) {
+            @if (can('RECOMMEND')) {
               <div class="card mb-2 todo"><div class="card-header"><h3>এখন আপনার কাজ: যাচাই করে সুপারিশ দিন</h3></div><div class="card-body">
                 <div class="btn-row">
                   <button class="btn big" [class.btn-primary]="rc.decision === 'APPROVED'" (click)="rc.decision = 'APPROVED'">✔ গৃহীত</button>
@@ -99,7 +98,7 @@ const STEPS = [
             }
           }
           @case ('PENDING_COMMITTEE_APPROVAL') {
-            @if (can('COMMITTEE')) {
+            @if (can('APPROVE')) {
               <div class="card mb-2 todo"><div class="card-header"><h3>এখন আপনার কাজ: অনুমোদন দিন</h3></div><div class="card-body">
                 <p>বিভাগের সুপারিশ: <b>{{ o()!['recommendedDecision'] === 'APPROVED' ? 'গৃহীত' : 'বাতিল' }}</b></p>
                 <p class="muted">কারণ: {{ o()!['recommendedReason'] }}</p>
@@ -133,6 +132,17 @@ const STEPS = [
             <div class="form-group"><label>{{ e.k }}</label><div>{{ e.v }}</div></div>
           }
         </div></div>
+
+        <!-- অগ্রগতির ইতিহাস -->
+        <div class="card mb-2"><div class="card-header"><h3>অগ্রগতির ইতিহাস</h3></div><div class="card-body">
+          @for (t of timeline(); track $index) {
+            <div class="tl">
+              <b>{{ actionBn(t['action']) }}</b>
+              <span class="muted"> · {{ statusLabel(t['status']) }} · {{ fmtDT(t['at']) }}</span>
+              @if (t['remarks']) { <div>{{ t['remarks'] }}</div> }
+            </div>
+          } @empty { <div class="muted">কিছু নেই।</div> }
+        </div></div>
       }
     </div>
   `,
@@ -145,6 +155,7 @@ export class ObjectionDetailComponent implements OnInit {
   steps = STEPS;
   id = '';
   o = signal<Row | null>(null);
+  timeline = signal<Row[]>([]);
   loading = signal(true); busy = signal(false);
   err = signal(''); msg = signal(''); problems = signal<string[]>([]);
   confirm = false;
@@ -155,23 +166,24 @@ export class ObjectionDetailComponent implements OnInit {
   rt = { reason: '' };
 
   fmt = fmtDate;
+  fmtDT = (v: any) => fmtDate(v, true);
+  statusLabel = (s: string) => STATUS_BN[s] ?? s;
+  actionBn = (a: string) => ACTION_BN[a] ?? a;
   statusBn = computed(() => STATUS_BN[this.o()?.['status']] ?? this.o()?.['status'] ?? '');
   kindBn = computed(() => KIND_BN[this.o()?.['objectorKind']] ?? this.o()?.['objectorKind'] ?? '');
   stepIndex = computed(() => STEPS.findIndex(s => s.s.includes(this.o()?.['status'])));
   isFinal = computed(() => ['APPROVED', 'REJECTED'].includes(this.o()?.['status']));
   formEntries = computed(() => Object.entries(this.o()?.['formValues'] ?? {}).map(([k, v]) => ({ k, v: String(v) })));
 
-  /** ⚠ রোল চেনার অনুমান: user.roles / user.role থেকে। auth.service.ts দেখে ঠিক করব। রোল না পেলে সব বাটন দেখায় (ডেভ মোড) */
-  private roles = computed<string[]>(() => {
-    const u: any = this.auth.currentUser();
-    const r = u?.roles ?? u?.role ?? [];
-    return (Array.isArray(r) ? r : [r]).map((x: any) => String(x?.code ?? x?.name ?? x).toUpperCase());
-  });
-  can(kind: 'MAYOR' | 'COMMITTEE' | 'DEPARTMENT'): boolean {
-    const rs = this.roles();
-    return rs.length === 0 || rs.some(r => r.includes(kind));
+  /** পারমিশন দিয়ে চেক (রোলের নাম নয়) */
+  can(action: Action): boolean {
+    return canDo(this.auth.currentUser()?.permissions, action);
   }
-
+  /** ওই ধাপে সর্বশেষ কখন ঢুকেছে (অগ্রগতির ইতিহাস থেকে) */
+  stepDate(i: number): string {
+    const hit = [...this.timeline()].reverse().find(t => STEPS[i].s.includes(t['status']));
+    return hit ? fmtDate(hit['at'], true) : '';
+  }
   ngOnInit() { this.id = this.route.snapshot.paramMap.get('id') ?? ''; this.load(); }
 
   load() {
@@ -180,6 +192,7 @@ export class ObjectionDetailComponent implements OnInit {
       next: (r) => {
         this.o.set(r); this.loading.set(false);
         Recent.add(RK.objection, this.id, String(r['objectionNo'] ?? this.id.slice(0, 8)));
+        this.api.timeline(this.id).subscribe({ next: (t) => this.timeline.set(t ?? []), error: () => {} });
       },
       error: (e) => { this.err.set(errMsg(e)); this.loading.set(false); },
     });

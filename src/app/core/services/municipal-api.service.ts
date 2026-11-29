@@ -41,7 +41,13 @@ export class ObjectionApi {
 
   submit(body: Row): Observable<Row> { return this.http.post(this.u('/objections'), body).pipe(unwrap()); }
   get(id: string): Observable<Row> { return this.http.get(this.u(`/objections/${id}`)).pipe(unwrap()); }
- mine(): Observable<Row[]> { return this.http.get(this.u('/objections/me')).pipe(unwrap()); }
+   mine(): Observable<Row[]> { return this.http.get(this.u('/objections/me')).pipe(unwrap()); }
+  list(statuses: string[]): Observable<Row[]> {
+    const q = statuses.length ? `?statuses=${statuses.join(',')}` : '';
+    return this.http.get(this.u(`/objections${q}`)).pipe(unwrap());
+  }
+  stats(): Observable<Record<string, number>> { return this.http.get(this.u('/objections/stats')).pipe(unwrap()); }
+  timeline(id: string): Observable<Row[]> { return this.http.get(this.u(`/objections/${id}/timeline`)).pipe(unwrap()); }
 
   
   /** body: committeeId (বাধ্যতামূলক), comment, role (ডিফল্ট MAYOR) */
@@ -70,5 +76,40 @@ export class NoticeApi {
   /** body: kind (বাধ্যতামূলক), messageId, scopeNodeId, parameters{} */
   createPrintJob(body: { kind: string; messageId?: string; scopeNodeId?: string; parameters?: Row }): Observable<Row> {
     return this.http.post(this.u('/print-jobs'), body).pipe(unwrap());
+  }
+  
+}
+
+// ---------------- শাখা/বিভাগ মাস্টার (tax-proposal-service) ----------------
+@Injectable({ providedIn: 'root' })
+export class BranchApi {
+  private http = inject(HttpClient);
+  // ⚠ branch-master পেজ `/branches` যে base URL দিয়ে ডাকে, সেটাই এখানে দিন (নিচেরটা অনুমান)
+  list(municipalityId: string | number): Observable<Row[]> {
+    return this.http
+      .get(`${environment.taxProposalUrl}/branches`, { headers: { 'X-Municipality-Id': String(municipalityId) } })
+      .pipe(unwrap());
+  }
+}
+
+// ---------------- কমিটির সদস্যপদ (committee-service) ----------------
+@Injectable({ providedIn: 'root' })
+export class CommitteeMembershipApi {
+  private http = inject(HttpClient);
+  // ⚠ environment-এ কমিটি সার্ভিসের URL যে নামে আছে সেটা দিন
+  mine(): Observable<string[]> { return this.http.get(`${environment.committeeUrl}/committees/my`).pipe(unwrap()); }
+}
+
+// ---------------- দায়িত্ব বরাদ্দ (signature-service) ----------------
+@Injectable({ providedIn: 'root' })
+export class LocalBodyApi {
+  private http = inject(HttpClient);
+  assignments(municipalityId: string | number): Observable<Row[]> {
+    return this.http
+      .get<any>(`${environment.signatureUrl}/local-body/assignments?municipalityId=${municipalityId}`)
+      .pipe(map((r: any) => {
+        const l = r?.data?.content ?? r?.data ?? r?.content ?? r;
+        return (Array.isArray(l) ? l : []) as Row[];
+      }));
   }
 }

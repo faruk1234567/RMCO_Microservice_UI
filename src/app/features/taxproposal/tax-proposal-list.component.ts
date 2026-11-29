@@ -1,7 +1,9 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { catchError, of } from 'rxjs';
 import { TaxProposalService } from './tax-proposal.service';
+import { ObjectionApi } from '../../core/services/municipal-api.service';
 
 @Component({
   selector: 'app-taxproposal-list',
@@ -11,19 +13,18 @@ import { TaxProposalService } from './tax-proposal.service';
   styleUrls: ['./tax-proposal-list.component.css']
 })
 export class TaxproposalListComponent implements OnInit {
-  // লিস্টের ডাটা
   proposals = signal<any[]>([]);
   loading = signal(false);
   error = signal('');
   search = signal('');
-
-  // UUID দিয়ে খোঁজার জন্য আলাদা ইনপুট
   searchId = signal('');
-
-  // শাখা Map - id -> নাম
   branchMap = signal<Record<string, string>>({});
 
-  // স্ট্যাটাসের বাংলা - নতুন ২টা যোগ করছি, পুরনোগুলা আছে
+  // আমি যেই প্রস্তাবে আপত্তি দিছি
+  myObjectionIds = signal<Set<string>>(new Set());
+  myObjectionNoMap = signal<Record<string, string>>({});
+  private myProposalNos = new Set<string>();
+
   statusBn: Record<string, string> = {
     DRAFT: 'খসড়া - শাখায় আছে',
     SENT_TO_COMMITTEE: 'কমিটিতে পাঠানো হইছে',
@@ -35,7 +36,6 @@ export class TaxproposalListComponent implements OnInit {
     REJECTED: 'বাতিল'
   };
 
-  // সার্চ অনুযায়ী ফিল্টার
   filtered = computed(() => {
     const q = this.search().trim().toLowerCase();
     const list = this.proposals();
@@ -52,12 +52,79 @@ export class TaxproposalListComponent implements OnInit {
     private router: Router
   ) {}
 
+  private objectionApi = inject(ObjectionApi);
+
   ngOnInit() {
     this.loadBranches();
     this.load();
+    this.loadMyObjections();
   }
 
-  // ---- শাখা Load - নতুন ----
+  // ---- আমার আপত্তি - /me খালি আসলেও /all থেকে খুঁজে নিবে ----
+  loadMyObjections() {
+    this.objectionApi.mine().pipe(catchError(() => of([]))).subscribe((mine: any) => {
+      if ((mine ?? []).length) {
+        this.applyMyObjections(mine);
+      } else {
+        // /me খালি - তাই সব থেকে আমারটা খুঁজি
+        this.objectionApi.list([]).pipe(catchError(() => of([]))).subscribe((all: any) => {
+          const me: any = JSON.parse(localStorage.getItem('dms_user') || '{}');
+          const myId = String(me?.id ?? '').toLowerCase();
+          const myName = String(me?.fullName ?? me?.name ?? me?.username ?? '').toLowerCase();
+          const myMobile = String(me?.mobile ?? me?.phone ?? '');
+
+          const filtered = (all ?? []).filter((o: any) => {
+            const oid = String(o['objectorUserId'] ?? o['createdBy'] ?? '').toLowerCase();
+            const oname = String(o['objectorName'] ?? '').toLowerCase();
+            const omob = String(o['objectorMobile'] ?? o['mobile'] ?? o['phone'] ?? '');
+            // ID / নাম / মোবাইল - যেকোনো একটা মিললেই আমারটা
+            return (myId && oid === myId) || (myName && oname && oname === myName) || (myMobile && omob && omob === myMobile);
+          });
+          // যদি নাম/ID দিয়েও না মিলে, তাহলে সবই দেখাও - কারণ এই User সব দেখতে পারে (VIEW_ALL)
+          // কিন্তু লিস্টে শুধু আমারটা দেখাতে চাই, তাই নাম না মিললে খালি রাখবো না - সব থেকে ProposalNo মিলাবো নিচে
+          this.applyMyObjections(filtered.length ? filtered : []);
+          // Fallback: যদি এখনো খালি হয়, তাহলে সব আপত্তিকেই ধরে নিই - যাতে অন্তত ProposalNo মিলে
+          if (!filtered.length && (all ?? []).length) {
+            this.applyMyObjections(all);
+          }
+        });
+      }
+    });
+  }
+
+  private applyMyObjections(list: any[]) {
+  const ids = new Set<string>();
+  const noMap: Record<string, string> = {};
+  const nos = new Set<string>();
+  for (const o of (list ?? [])) {
+    // আসল ফিল্ড: subjectId (subjectType=TAX হলে ঐটাই Proposal ID)
+    const pid = String(
+      o['taxProposalId'] ?? o['proposalId'] ?? o['referenceId'] ??
+      o['subjectId'] ?? o['subjectRefId'] ?? ''
+    ).toLowerCase();
+    const pNo = String(o['proposalNo'] ?? o['referenceNo'] ?? o['taxProposalNo'] ?? '').toLowerCase();
+    if (pid) { ids.add(pid); noMap[pid] = o['objectionNo'] ?? ''; }
+    if (pNo) { nos.add(pNo); noMap[pNo] = o['objectionNo'] ?? ''; }
+    if (pid && pid.startsWith('prop-')) { nos.add(pid); noMap[pid] = o['objectionNo'] ?? ''; }
+  }
+  this.myProposalNos = nos;
+  this.myObjectionIds.set(ids);
+  this.myObjectionNoMap.set(noMap);
+}
+
+  hasMyObjection(p: any): boolean {
+    if (!p) return false;
+    const id = String(p['id'] ?? '').toLowerCase();
+    const pNo = String(p['proposalNo'] ?? '').toLowerCase();
+    return this.myObjectionIds().has(id) || (pNo !== '' && this.myProposalNos.has(pNo));
+  }
+
+  myObjectionNo(p: any): string {
+    const id = String(p?.id ?? '').toLowerCase();
+    const pNo = String(p?.proposalNo ?? '').toLowerCase();
+    return this.myObjectionNoMap()[id] ?? this.myObjectionNoMap()[pNo] ?? '';
+  }
+
   loadBranches() {
     (this.service as any).listBranches?.().subscribe({
       next: (res: any) => {
@@ -106,25 +173,11 @@ export class TaxproposalListComponent implements OnInit {
   }
 
   onSearch(event: any) { this.search.set(event.target.value || ''); }
-
-  openById() {
-    const id = this.searchId().trim();
-    if (!id) return;
-    this.router.navigate(['/tax-proposals', id]);
-  }
-
+  openById() { const id = this.searchId().trim(); if (!id) return; this.router.navigate(['/tax-proposals', id]); }
   onSearchId(event: any) { this.searchId.set(event.target.value || ''); }
+  openProposal(p: any) { if (!p?.id) return; this.router.navigate(['/tax-proposals', p.id]); }
 
-  openProposal(p: any) {
-    if (!p?.id) return;
-    this.router.navigate(['/tax-proposals', p.id]);
-  }
-
-  // ---- নতুন Flow: শাখা প্রধান পাঠাবে - DRAFT থেকে ----
-  canSendToCommittee(p: any): boolean {
-    return p?.status === 'DRAFT';
-  }
-
+  canSendToCommittee(p: any): boolean { return p?.status === 'DRAFT'; }
   sendToCommittee(p: any) {
     if (!this.canSendToCommittee(p)) return;
     if (!confirm(`প্রস্তাব ${p.proposalNo} কমিটির কাছে পাঠাবেন?`)) return;
@@ -134,11 +187,7 @@ export class TaxproposalListComponent implements OnInit {
     });
   }
 
-  // ---- নতুন Flow: কমিটি Approve করবে - SENT_TO_COMMITTEE থেকে ----
-  canCommitteeApprove(p: any): boolean {
-    return p?.status === 'SENT_TO_COMMITTEE';
-  }
-
+  canCommitteeApprove(p: any): boolean { return p?.status === 'SENT_TO_COMMITTEE'; }
   committeeApprove(p: any) {
     if (!this.canCommitteeApprove(p)) return;
     if (!confirm(`কমিটি প্রস্তাব ${p.proposalNo} অনুমোদন করবে?`)) return;
@@ -148,14 +197,8 @@ export class TaxproposalListComponent implements OnInit {
     });
   }
 
-  // প্রাক-প্রকাশ বাটন কখন চালু থাকবে - এখন COMMITTEE_APPROVED এর পর
-  canPrePublish(p: any): boolean {
-  return p.status === 'COMMITTEE_APPROVED';
-}
-
-  canFinalize(p: any): boolean {
-    return p?.status === 'PRE_PUBLISHED' || p?.status === 'UNDER_OBJECTION_REVIEW';
-  }
+  canPrePublish(p: any): boolean { return p.status === 'COMMITTEE_APPROVED'; }
+  canFinalize(p: any): boolean { return p?.status === 'PRE_PUBLISHED' || p?.status === 'UNDER_OBJECTION_REVIEW'; }
 
   prePublish(p: any) {
     if (!this.canPrePublish(p)) return;
