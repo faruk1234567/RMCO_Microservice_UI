@@ -1,13 +1,14 @@
-// O-03 : আপত্তির বিস্তারিত — ধাপের রেখা + "এখন আপনার কাজ" + অগ্রগতির ইতিহাস
+// O-03 : আপত্তির বিস্তারিত — ধাপের রেখা + অনুমোদন + অগ্রগতির ইতিহাস
+// FIX: Detail থেকে সদস্য বাছাই / টেবিল / সদস্য বদলান কাটা — বাছাই শুধু "সদস্য বাছাই" পেজে
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { ObjectionApi } from '../../core/services/municipal-api.service';
+import { CommitteeApi, ObjectionApi } from '../../core/services/municipal-api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { CommitteeSelectComponent } from './committee-select.component';
 import { DepartmentSelectComponent } from './department-select.component';
-import { MUNI_STYLES, RK, Recent, Row, errMsg, fmtDate, isUuid } from './municipal-shared';
+import { MUNI_STYLES, RK, Recent, Row, errMsg, fmtDate } from './municipal-shared';
 import { ACTION_BN, Action, STATUS_BN, can as canDo } from './objection-roles';
 
 const KIND_BN: Record<string, string> = {
@@ -28,15 +29,18 @@ const STEPS = [
   imports: [CommonModule, FormsModule, RouterLink, CommitteeSelectComponent, DepartmentSelectComponent],
   styles: [MUNI_STYLES, `
     .stepper{display:flex;gap:8px;margin:14px 0 18px;flex-wrap:wrap}
-    .step{flex:1;min-width:110px;text-align:center;padding:10px 6px;border-radius:8px;background:#eef1f2;color:#6b7780;font-size:14px}
+    .step{flex:1;min-width:110px;text-align:center;padding:10px 6px;border-radius:8px;background:#eef1f2;color:#6b7780;font-size:14px;cursor:default;user-select:none}
     .step.done{background:#d9efe3;color:#0b6b46}
     .step.now{background:#0b6b46;color:#fff;font-weight:600}
-     .step{cursor:default;user-select:none}
     .sd{font-size:11px;opacity:.85;margin-top:3px;font-weight:400}
     .big{font-size:16px;padding:12px 22px}
     .btn-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
     .todo{border-left:5px solid #0b6b46}
     .tl{padding:8px 0;border-bottom:1px solid #eef1f2}
+    .okc{color:#0b6b46;font-weight:600}
+    .waitc{color:#b36b00}
+    .mybox{margin-top:14px;padding:12px;border-radius:8px;background:#f3faf6}
+    .cid{font-size:11px;color:#888;word-break:break-all}
   `],
   template: `
     <div class="page-container">
@@ -51,7 +55,7 @@ const STEPS = [
       @if (loading()) { <div class="empty">লোড হচ্ছে...</div> }
 
       @if (o()) {
-          <div class="stepper">
+        <div class="stepper">
           @for (st of steps; track st.l; let i = $index) {
             <div class="step" [class.done]="i < stepIndex()" [class.now]="i === stepIndex()">
               {{ st.l }}
@@ -60,63 +64,65 @@ const STEPS = [
           }
         </div>
 
-        <!-- এখন আপনার কাজ -->
-        @switch (o()!['status']) {
-          @case ('SUBMITTED') {
-            @if (can('FORWARD')) {
-              <div class="card mb-2 todo"><div class="card-header"><h3>এখন আপনার কাজ: কমিটিতে পাঠান</h3></div><div class="card-body">
-                <div class="form-group"><label>কোন কমিটি <span class="required">*</span></label><app-committee-select [(value)]="fw.committeeId" /></div>
-                <div class="form-group"><label>মন্তব্য (ঐচ্ছিক)</label><textarea class="form-control" rows="2" [(ngModel)]="fw.comment"></textarea></div>
-                <button class="btn btn-primary big" [disabled]="busy()" (click)="forward()">কমিটিতে পাঠান</button>
-              </div></div>
-            }
-          }
-          @case ('COMMITTEE_REVIEW') {
-            @if (can('SEND_TO_DEPARTMENT')) {
-              <div class="card mb-2 todo"><div class="card-header"><h3>এখন আপনার কাজ: বিভাগে পাঠান</h3></div><div class="card-body">
-                <div class="form-group"><label>কোন বিভাগ <span class="required">*</span></label><app-department-select [(value)]="dp.departmentId" /></div>
-                <div class="form-group"><label>মন্তব্য (ঐচ্ছিক)</label><textarea class="form-control" rows="2" [(ngModel)]="dp.comment"></textarea></div>
-                <button class="btn btn-primary big" [disabled]="busy()" (click)="sendToDept()">বিভাগে পাঠান</button>
-              </div></div>
-            }
-          }
-          @case ('WITH_DEPARTMENT') {
-            @if (can('RECOMMEND')) {
-              <div class="card mb-2 todo"><div class="card-header"><h3>এখন আপনার কাজ: যাচাই করে সুপারিশ দিন</h3></div><div class="card-body">
-                <div class="btn-row">
-                  <button class="btn big" [class.btn-primary]="rc.decision === 'APPROVED'" (click)="rc.decision = 'APPROVED'">✔ গৃহীত</button>
-                  <button class="btn big" [class.btn-primary]="rc.decision === 'REJECTED'" (click)="rc.decision = 'REJECTED'">✖ বাতিল</button>
-                </div>
-                @if (rc.decision === 'APPROVED') {
-                  <div class="form-group" style="margin-top:12px"><label>নতুন হার / মূল্য</label>
-                    <input type="number" class="form-control" style="max-width:240px" [(ngModel)]="rc.newRate" /></div>
-                }
-                <div class="form-group" style="margin-top:12px"><label>কারণ <span class="required">*</span></label>
-                  <textarea class="form-control" rows="3" [(ngModel)]="rc.reason"></textarea></div>
-                <button class="btn btn-primary big" [disabled]="busy()" (click)="recommend()">সুপারিশ জমা দিন</button>
-              </div></div>
-            }
-          }
-          @case ('PENDING_COMMITTEE_APPROVAL') {
-            @if (can('APPROVE')) {
-              <div class="card mb-2 todo"><div class="card-header"><h3>এখন আপনার কাজ: অনুমোদন দিন</h3></div><div class="card-body">
+        <!-- ধাপ ২: মেয়র কমিটিতে পাঠান -->
+        @if (o()!['status'] === 'SUBMITTED' && can('FORWARD')) {
+          <div class="card mb-2 todo"><div class="card-header"><h3>এখন আপনার কাজ: কমিটিতে পাঠান</h3></div><div class="card-body">
+            <div class="form-group"><label>কোন কমিটি <span class="required">*</span></label><app-committee-select [(value)]="fw.committeeId" /></div>
+            <div class="form-group"><label>মন্তব্য (ঐচ্ছিক)</label><textarea class="form-control" rows="2" [(ngModel)]="fw.comment"></textarea></div>
+            <button class="btn btn-primary big" [disabled]="busy()" (click)="forward()">কমিটিতে পাঠান</button>
+          </div></div>
+        }
+
+        <!-- কমিটির ধাপ: শুধু অনুমোদন — বাছাই এখানে নাই -->
+        @if (round() > 0) {
+          <div class="card mb-2 todo">
+            <div class="card-header"><h3>{{ round() === 1 ? 'কমিটির অনুমোদন (বিভাগে পাঠানোর আগে)' : 'কমিটির চূড়ান্ত অনুমোদন' }}</h3></div>
+            <div class="card-body">
+              <!-- ✅ Cross Check: কোন কমিটি — নাম + ছোট ID -->
+              <p><b>কমিটি:</b> {{ committeeName() }}</p>
+              <p class="cid">Committee ID: {{ o()!['committeeId'] }} — "সদস্য বাছাই" পেজের ID এর সাথে মিলায় দেখেন</p>
+
+              @if (round() === 2) {
                 <p>বিভাগের সুপারিশ: <b>{{ o()!['recommendedDecision'] === 'APPROVED' ? 'গৃহীত' : 'বাতিল' }}</b></p>
                 <p class="muted">কারণ: {{ o()!['recommendedReason'] }}</p>
-                <label class="check" style="margin:10px 0"><input type="checkbox" [(ngModel)]="confirm" /> আমি বুঝেছি, অনুমোদনের পর বদলানো যাবে না</label>
-                <div class="btn-row">
-                  <button class="btn btn-primary big" [disabled]="busy() || !confirm" (click)="approve()">অনুমোদন</button>
+              }
+
+              <!-- ✅ শুধু Approve করার লোক এই Box টা দেখবে, আর কেউ না -->
+              @if (iAmPending()) {
+                <div class="mybox">
+                  <b>আপনার অনুমোদন বাকি আছে</b>
+                  <label class="check" style="display:block;margin:10px 0"><input type="checkbox" [(ngModel)]="confirm" /> আমি আপত্তিটি দেখেছি এবং অনুমোদন দিচ্ছি</label>
+                  <button class="btn btn-primary big" [disabled]="busy() || !confirm" (click)="approve()">অনুমোদন দিলাম</button>
+                  <div class="form-group" style="margin-top:14px"><label>একমত না হলে ফেরত পাঠানোর কারণ</label>
+                    <textarea class="form-control" rows="2" [(ngModel)]="rt.reason"></textarea></div>
+                  <button class="btn big" [disabled]="busy()" (click)="giveBack()">ফেরত পাঠান</button>
                 </div>
-                <div class="form-group" style="margin-top:18px"><label>একমত না হলে ফেরত পাঠানোর কারণ</label>
-                  <textarea class="form-control" rows="2" [(ngModel)]="rt.reason"></textarea></div>
-                <button class="btn big" [disabled]="busy()" (click)="giveBack()">বিভাগে ফেরত পাঠান</button>
-              </div></div>
+              } @else if (!isFinal()) {
+                <p class="muted">আপনার অনুমোদন বাকি নাই — বাছাই করা সদস্যদের অনুমোদনের অপেক্ষায় আছে।</p>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- বিভাগের সুপারিশ -->
+        @if (o()!['status'] === 'WITH_DEPARTMENT' && can('RECOMMEND')) {
+          <div class="card mb-2 todo"><div class="card-header"><h3>এখন আপনার কাজ: যাচাই করে সুপারিশ দিন</h3></div><div class="card-body">
+            <div class="btn-row">
+              <button class="btn big" [class.btn-primary]="rc.decision === 'APPROVED'" (click)="rc.decision = 'APPROVED'">✔ গৃহীত</button>
+              <button class="btn big" [class.btn-primary]="rc.decision === 'REJECTED'" (click)="rc.decision = 'REJECTED'">✖ বাতিল</button>
+            </div>
+            @if (rc.decision === 'APPROVED') {
+              <div class="form-group" style="margin-top:12px"><label>নতুন হার / মূল্য</label>
+                <input type="number" class="form-control" style="max-width:240px" [(ngModel)]="rc.newRate" /></div>
             }
-          }
-          @default {
-            @if (isFinal()) {
-              <div class="alert alert-ok">এই আপত্তির সিদ্ধান্ত চূড়ান্ত: <b>{{ statusBn() }}</b></div>
-            }
-          }
+            <div class="form-group" style="margin-top:12px"><label>কারণ <span class="required">*</span></label>
+              <textarea class="form-control" rows="3" [(ngModel)]="rc.reason"></textarea></div>
+            <button class="btn btn-primary big" [disabled]="busy()" (click)="recommend()">সুপারিশ জমা দিন</button>
+          </div></div>
+        }
+
+        @if (isFinal()) {
+          <div class="alert alert-ok">এই আপত্তির সিদ্ধান্ত চূড়ান্ত: <b>{{ statusBn() }}</b></div>
         }
 
         <!-- বিবরণ -->
@@ -149,6 +155,7 @@ const STEPS = [
 })
 export class ObjectionDetailComponent implements OnInit {
   private api = inject(ObjectionApi);
+  private committeeApi = inject(CommitteeApi);
   private route = inject(ActivatedRoute);
   private auth = inject(AuthService);
 
@@ -156,12 +163,13 @@ export class ObjectionDetailComponent implements OnInit {
   id = '';
   o = signal<Row | null>(null);
   timeline = signal<Row[]>([]);
+  approvers = signal<Row[]>([]);
+  committeeName = signal<string>('—');
   loading = signal(true); busy = signal(false);
   err = signal(''); msg = signal(''); problems = signal<string[]>([]);
   confirm = false;
 
   fw = { committeeId: '', comment: '' };
-  dp = { departmentId: '', comment: '' };
   rc: { decision: string; newRate: number | null; reason: string } = { decision: '', newRate: null, reason: '' };
   rt = { reason: '' };
 
@@ -175,16 +183,28 @@ export class ObjectionDetailComponent implements OnInit {
   isFinal = computed(() => ['APPROVED', 'REJECTED'].includes(this.o()?.['status']));
   formEntries = computed(() => Object.entries(this.o()?.['formValues'] ?? {}).map(([k, v]) => ({ k, v: String(v) })));
 
-  /** পারমিশন দিয়ে চেক (রোলের নাম নয়) */
-  can(action: Action): boolean {
-    return canDo(this.auth.currentUser()?.permissions, action);
-  }
-  /** ওই ধাপে সর্বশেষ কখন ঢুকেছে (অগ্রগতির ইতিহাস থেকে) */
+  /** ০ = কমিটির ধাপ নয়, ১ = প্রথম অনুমোদন, ২ = চূড়ান্ত অনুমোদন */
+  round = computed(() => {
+    const s = this.o()?.['status'];
+    return s === 'COMMITTEE_REVIEW' ? 1 : s === 'PENDING_COMMITTEE_APPROVAL' ? 2 : 0;
+  });
+  curApprovers = computed(() => this.approvers().filter(a => a['round'] === this.round()));
+  iAmPending = computed(() => {
+    const me = String(this.auth.currentUser()?.id ?? '').toLowerCase();
+    return this.curApprovers().some(a => !a['approved'] && String(a['userId']).toLowerCase() === me);
+  });
+
+  can(action: Action): boolean { return canDo(this.auth.currentUser()?.permissions, action); }
+
   stepDate(i: number): string {
     const hit = [...this.timeline()].reverse().find(t => STEPS[i].s.includes(t['status']));
     return hit ? fmtDate(hit['at'], true) : '';
   }
-  ngOnInit() { this.id = this.route.snapshot.paramMap.get('id') ?? ''; this.load(); }
+
+  ngOnInit() {
+    this.id = this.route.snapshot.paramMap.get('id') ?? '';
+    this.load();
+  }
 
   load() {
     this.loading.set(true);
@@ -193,29 +213,44 @@ export class ObjectionDetailComponent implements OnInit {
         this.o.set(r); this.loading.set(false);
         Recent.add(RK.objection, this.id, String(r['objectionNo'] ?? this.id.slice(0, 8)));
         this.api.timeline(this.id).subscribe({ next: (t) => this.timeline.set(t ?? []), error: () => {} });
+        this.api.approvers(this.id).subscribe({ next: (a) => this.approvers.set(a ?? []), error: () => {} });
+        // ✅ কমিটির নাম — Cross Check এর জন্য
+        const cid = r?.['committeeId'];
+        if (cid) {
+          this.committeeApi.get(String(cid)).subscribe({
+            next: (c: any) => {
+              const dv = c?.['dynamicValues'] ?? c?.data?.['dynamicValues'] ?? {};
+              this.committeeName.set(c?.['nameBn'] ?? c?.['committeeNameBn'] ?? c?.['name'] ?? c?.['committeeName'] ?? c?.['title'] ?? dv['name'] ?? dv['committeeName'] ?? `কমিটি ${String(cid).slice(0, 8)}`);
+            },
+            error: () => this.committeeName.set(`কমিটি ${String(cid).slice(0, 8)}`),
+          });
+        }
       },
       error: (e) => { this.err.set(errMsg(e)); this.loading.set(false); },
     });
   }
 
-  private run(call: any, okMsg: string) {
+  private run(call: any, okMsg: string, after?: () => void) {
     this.busy.set(true); this.err.set(''); this.msg.set(''); this.problems.set([]);
     call.subscribe({
-      next: () => { this.busy.set(false); this.msg.set(okMsg); this.confirm = false; this.load(); },
+      next: () => { this.busy.set(false); this.msg.set(okMsg); this.confirm = false; after?.(); this.load(); },
       error: (e: any) => { this.busy.set(false); this.err.set(errMsg(e)); },
     });
   }
 
   forward() {
-    if (!isUuid(this.fw.committeeId)) { this.problems.set(['কমিটি বাছাই করুন']); return; }
+    if (!this.fw.committeeId) { this.problems.set(['কমিটি বাছাই করুন']); return; }
     this.run(this.api.forward(this.id, { committeeId: this.fw.committeeId, comment: this.fw.comment.trim() || undefined }),
       'কমিটির কাছে পাঠানো হয়েছে।');
   }
 
-  sendToDept() {
-    if (!isUuid(this.dp.departmentId)) { this.problems.set(['বিভাগ বাছাই করুন']); return; }
-    this.run(this.api.sendToDepartment(this.id, { departmentId: this.dp.departmentId, comment: this.dp.comment.trim() || undefined }),
-      'বিভাগে পাঠানো হয়েছে।');
+  approve() {
+    this.run(this.api.giveApproval(this.id), 'আপনার অনুমোদন রেকর্ড হয়েছে।');
+  }
+
+  giveBack() {
+    if (!this.rt.reason.trim()) { this.problems.set(['ফেরত পাঠানোর কারণ লিখুন']); return; }
+    this.run(this.api.returnBack(this.id, this.rt.reason.trim()), 'ফেরত পাঠানো হয়েছে।', () => (this.rt.reason = ''));
   }
 
   recommend() {
@@ -226,12 +261,5 @@ export class ObjectionDetailComponent implements OnInit {
     const body: Row = { decision: this.rc.decision, reason: this.rc.reason.trim() };
     if (this.rc.decision === 'APPROVED' && this.rc.newRate != null) body['resultingChange'] = { newRate: this.rc.newRate };
     this.run(this.api.recommend(this.id, body), 'সুপারিশ জমা হয়েছে, কমিটির অনুমোদনের অপেক্ষায়।');
-  }
-
-  approve() { this.run(this.api.approve(this.id), 'অনুমোদিত হয়েছে। সিদ্ধান্ত চূড়ান্ত।'); }
-
-  giveBack() {
-    if (!this.rt.reason.trim()) { this.problems.set(['ফেরত পাঠানোর কারণ লিখুন']); return; }
-    this.run(this.api.returnBack(this.id, this.rt.reason.trim()), 'বিভাগে ফেরত পাঠানো হয়েছে।');
   }
 }

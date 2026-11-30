@@ -1,5 +1,5 @@
 // objection-roles.ts - O-01 FIX: ডাটাবেসের Code এর সাথে মিলানো
-export type Action = 'FORWARD' | 'SEND_TO_DEPARTMENT' | 'RECOMMEND' | 'APPROVE' | 'VIEW_ALL';
+export type Action = 'FORWARD' | 'SEND_TO_DEPARTMENT' | 'RECOMMEND' | 'APPROVE' | 'VIEW_ALL' | 'SELECT_APPROVERS';
 
 // ডাটাবেসের permission টেবিলে এই Code গুলোই আছে - UI শুধু ঐ নামটা চিনে
 // নতুন Permission বানালে শুধু এইখানে Code টা যোগ করবেন, লজিক বদলাতে হবে না
@@ -9,6 +9,7 @@ export const PERM: Record<Action, string> = {
   RECOMMEND: 'objection.list.recommend',
   APPROVE: 'objection.list.approve',
   VIEW_ALL: 'objection.list.view_all',
+  SELECT_APPROVERS: 'objection.list.select_approvers',
 };
 
 // কোন স্ট্যাটাসে কোন কাজ বাকি
@@ -53,4 +54,7 @@ export const ACTION_BN: Record<string, string> = {
   RECOMMEND: 'বিভাগ সুপারিশ দিয়েছে',
   COMMITTEE_APPROVE: 'কমিটি অনুমোদন দিয়েছে',
   RETURN_TO_DEPARTMENT: 'কমিটি বিভাগে ফেরত পাঠিয়েছে',
+    SELECT_APPROVERS: 'কমিটির সদস্য বাছাই করা হয়েছে',
+  MEMBER_APPROVE: 'সদস্য অনুমোদন দিয়েছেন',
+  RETURN_SELECTION: 'সদস্য ফেরত পাঠিয়েছেন',
 };

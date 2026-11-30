@@ -151,15 +151,15 @@ export const routes: Routes = [
       { path: 'config/change-log', loadComponent: () => import('./features/config/change-log.component').then(m => m.ChangeLogComponent) },
 
       // ---------- কর প্রস্তাব, আপত্তি, নোটিশ ----------
-      // *** ঠিক করা রাউট - ডাবল নাই, পুরনো /new নাই ***
-      // সিরিয়াল: list → create → :id (create আগে, :id পরে)
       { path: 'tax-proposals', loadComponent: () => import('./features/taxproposal/tax-proposal-list.component').then(m => m.TaxproposalListComponent) },
       { path: 'tax-proposals/create', loadComponent: () => import('./features/taxproposal/tax-proposal-create.component').then(m => m.TaxproposalCreateComponent) },
       { path: 'tax-proposals/:id/report', loadComponent: () => import('./features/taxproposal/tax-proposal-report.component').then(m => m.TaxProposalReportComponent) },
       { path: 'tax-proposals/:id', loadComponent: () => import('./features/municipal/tax-proposal-detail.component').then(m => m.TaxProposalDetailComponent) },
 
       { path: 'objections', loadComponent: () => import('./features/municipal/objection-list.component').then(m => m.ObjectionListComponent) },
-     { path: 'objections/new', loadComponent: () => import('./features/municipal/objection-new.component').then(m => m.ObjectionNewComponent) },
+      { path: 'objections/new', loadComponent: () => import('./features/municipal/objection-new.component').then(m => m.ObjectionNewComponent) },
+      // ✅ নতুন: সদস্য বাছাই পেজ — MUST be before :id, নাহলে select কে id ভাববে
+      { path: 'objections/select', loadComponent: () => import('./features/municipal/objection-select-approvers.component').then(m => m.ObjectionSelectApproversComponent) },
       { path: 'objections/:id', loadComponent: () => import('./features/municipal/objection-detail.component').then(m => m.ObjectionDetailComponent) },
       { path: 'notices', loadComponent: () => import('./features/municipal/notice-home.component').then(m => m.NoticeHomeComponent) },
       { path: 'notices/messages/new', loadComponent: () => import('./features/municipal/notice-message-form.component').then(m => m.NoticeMessageFormComponent) },
@@ -168,8 +168,6 @@ export const routes: Routes = [
       { path: 'notices/print-jobs/new', loadComponent: () => import('./features/municipal/notice-print-job.component').then(m => m.NoticePrintJobComponent) },
 
       { path: 'audit', loadComponent: () => import('./features/audit/audit-list.component').then(m => m.AuditListComponent) },
-      // ❌ এই লাইনটা কেটে দিছি - এইটাই ডাবল রাউট বানাইতেছিলো
-      // { path: 'taxproposal', loadChildren: () => import('./features/taxproposal/tax-proposal.routes').then(m => m.TAX_PROPOSAL_ROUTES) }
     ],
   },
   { path: '**', redirectTo: 'login' },

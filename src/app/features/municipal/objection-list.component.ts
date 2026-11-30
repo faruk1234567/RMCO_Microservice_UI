@@ -1,5 +1,5 @@
-// O-01 : আপত্তি ইনবক্স — পারমিশন + কমিটি/শাখা অনুযায়ী "আমার করণীয়"
-import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
+// O-01 : আপত্তি ইনবক্স — আমার করণীয়, আমার অনুমোদন, সব, চূড়ান্ত, আমার আপত্তি
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CommitteeMembershipApi, LocalBodyApi, ObjectionApi } from '../../core/services/municipal-api.service';
@@ -8,7 +8,7 @@ import { MUNI_STYLES, Row, errMsg, fmtDate, pick, rid } from './municipal-shared
 import { branchToUuid } from './department-select.component';
 import { COMMITTEE_STATUS, FINAL_STATUS, STATUS_BN, can, isOfficer, todoStatuses } from './objection-roles';
 
-type Tab = 'todo' | 'all' | 'final' | 'mine';
+type Tab = 'todo' | 'approve' | 'all' | 'final' | 'mine';
 
 @Component({
   selector: 'app-objection-list',
@@ -36,6 +36,9 @@ type Tab = 'todo' | 'all' | 'final' | 'mine';
       }
 
       <div class="tabs-row">
+        @if (approvalCount() > 0) {
+          <button class="tab-btn" [class.active]="tab() === 'approve'" (click)="setTab('approve')">আমার অনুমোদন ({{ approvalCount() }})</button>
+        }
         @if (officer()) {
           <button class="tab-btn" [class.active]="tab() === 'todo'" (click)="setTab('todo')">আমার করণীয়</button>
           <button class="tab-btn" [class.active]="tab() === 'all'" (click)="setTab('all')">সব আপত্তি</button>
@@ -77,13 +80,15 @@ export class ObjectionListComponent implements OnInit {
   private auth = inject(AuthService);
   private destroyRef = inject(DestroyRef);
 
-  // পারমিশন সিগন্যাল থেকে: সার্ভার থেকে পরে এলেও পেজ নিজে বদলে যায়
   private perms = computed<string[]>(() => this.auth.currentUser()?.permissions ?? []);
   officer = computed(() => isOfficer(this.perms()));
 
-  private myCommittees = signal<string[] | null>(null);   // null = জানা যায়নি → ফিল্টার বন্ধ
+  private approvals = signal<Row[]>([]);                       // আমার অনুমোদন বাকি আছে এমন আপত্তি
+  approvalCount = computed(() => this.approvals().length);
+
+  private myCommittees = signal<string[] | null>(null);
   private myBranches = signal<string[] | null>(null);
-  private tabChosen = false;                               // ইউজার নিজে ট্যাব বাছলে আর জোর করে বদলাব না
+  private tabChosen = false;
 
   tab = signal<Tab>('mine');
   rows = signal<Row[]>([]);
@@ -101,32 +106,35 @@ export class ObjectionListComponent implements OnInit {
   };
   n = (s: string) => this.stats()[s] ?? 0;
   emptyText = () => this.tab() === 'todo' ? 'এখন আপনার হাতে কোনো আপত্তি নেই।'
+    : this.tab() === 'approve' ? 'আপনার অনুমোদনের জন্য কিছু বাকি নেই।'
     : this.tab() === 'mine' ? 'আপনি এখনো কোনো আপত্তি জমা দেননি।' : 'কোনো আপত্তি নেই।';
 
   constructor() {
-    // পারমিশন আসা/বদলানোর সাথে সাথে ডিফল্ট ট্যাব ঠিক করে তালিকা আনে
     effect(() => {
       const isOff = this.officer();
-      if (!this.tabChosen) this.tab.set(isOff ? 'todo' : 'mine');
-      this.load();
+      const cnt = this.approvalCount();
+      untracked(() => {
+        if (!this.tabChosen) this.tab.set(cnt > 0 ? 'approve' : isOff ? 'todo' : 'mine');
+        this.load();
+      });
     }, { allowSignalWrites: true });
   }
 
   ngOnInit() {
-    // ১) আমি কোন কমিটির সদস্য
     this.memberApi.mine().subscribe({
       next: (ids) => { this.myCommittees.set((ids ?? []).map(x => String(x).toLowerCase())); this.load(true); },
       error: () => this.myCommittees.set(null),
     });
-    // ২) আমাকে কোন শাখায় দায়িত্ব দেওয়া হয়েছে
     const me = this.auth.currentUser();
     if (me?.id && me?.municipalityId) {
       this.localApi.assignments(me.municipalityId).subscribe({
         next: (l) => {
+          // ✅ ঠিক করা — branchToUuid থেকে null আসলে বাদ দেওয়া
           const ids = l
             .filter(a => String(a['userId']).toLowerCase() === String(me.id).toLowerCase()
               && a['isActive'] !== false && a['branchId'])
-            .map(a => branchToUuid(a['branchId']));
+            .map(a => branchToUuid(a['branchId']))
+            .filter((x): x is string => !!x);
           this.myBranches.set(ids);
           this.load(true);
         },
@@ -143,8 +151,12 @@ export class ObjectionListComponent implements OnInit {
     if (!silent) this.loading.set(true);
     const t = this.tab();
     const perms = this.perms();
+
+    this.api.myApprovals().subscribe({ next: (a) => this.approvals.set(a ?? []), error: () => {} });
+
     const call =
       t === 'mine' ? this.api.mine()
+      : t === 'approve' ? this.api.myApprovals()
       : t === 'todo' ? this.api.list(todoStatuses(perms))
       : t === 'final' ? this.api.list(FINAL_STATUS)
       : this.api.list([]);
@@ -161,15 +173,12 @@ export class ObjectionListComponent implements OnInit {
     if (isOfficer(perms)) this.api.stats().subscribe({ next: (s) => this.stats.set(s ?? {}), error: () => {} });
   }
 
-  /** স্কোপ: কমিটির কাজ করলে শুধু নিজের কমিটির, বিভাগের কাজ করলে শুধু নিজের শাখার আপত্তি */
   private scopeFilter(list: Row[], perms: string[]): Row[] {
     if (can(perms, 'VIEW_ALL')) return list;
-
     const cm = this.myCommittees();
     const committeeWork = can(perms, 'SEND_TO_DEPARTMENT') || can(perms, 'APPROVE');
     const br = this.myBranches();
     const deptWork = can(perms, 'RECOMMEND');
-
     return list.filter(o => {
       const st = o['status'];
       if (COMMITTEE_STATUS.includes(st) && committeeWork && cm) {
@@ -178,7 +187,7 @@ export class ObjectionListComponent implements OnInit {
       if (st === 'WITH_DEPARTMENT' && deptWork && br && br.length) {
         return br.includes(String(o['assignedRefId']).toLowerCase());
       }
-      return true;   // মেয়রের ধাপ (SUBMITTED) বা ফিল্টারের তথ্য না থাকলে দেখাবে
+      return true;
     });
   }
 }
