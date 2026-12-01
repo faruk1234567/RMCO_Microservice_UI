@@ -416,4 +416,30 @@ export class AuthService {
   hasAnyPermission(...permissions: string[]): boolean {
     return permissions.some((permission) => this.hasPermission(permission));
   }
+  getMunicipalityId(): number | null {
+  // ১. যদি লগইন করা ইউজারের ভেতরে municipalityId থাকে, সেটাই নেবে
+  const user: any = (this as any).currentUser 
+    || JSON.parse(localStorage.getItem('user') || 'null')
+    || JSON.parse(localStorage.getItem('currentUser') || 'null');
+
+  if (user?.municipalityId != null) {
+    return Number(user.municipalityId);
+  }
+  if (user?.municipality?.id != null) {
+    return Number(user.municipality.id);
+  }
+
+  // ২. না থাকলে JWT টোকেন থেকে নেবে
+  const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+  if (token) {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      if (payload?.municipalityId != null) return Number(payload.municipalityId);
+      if (payload?.municipality_id != null) return Number(payload.municipality_id);
+    } catch {}
+  }
+
+  // ৩. কোথাও না থাকলে null দেবে, তখন TenantResolver JWT থেকে নেবে
+  return null;
+}
 }

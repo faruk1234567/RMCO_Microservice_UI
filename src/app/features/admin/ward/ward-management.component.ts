@@ -5,7 +5,6 @@ import { AdminService } from '../../../core/services/admin.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { Ward, WardService } from '../../../core/services/ward.service';
 
-
 interface MunicipalityOption {
   id: number;
   label: string;
@@ -20,9 +19,12 @@ interface MunicipalityOption {
       <header class="wm-head">
         <h2>ওয়ার্ড ব্যবস্থাপনা</h2>
         <p class="sub">পৌরসভার ওয়ার্ড তৈরি, সম্পাদনা ও নিষ্ক্রিয় করুন। এই তালিকাই ঠিকানা ফর্মের ওয়ার্ড ড্রপডাউনে দেখাবে।</p>
+        <!-- কোন পৌরসভার ওয়ার্ড দেখছেন, এটা এখন উপরে দেখা যাবে -->
+        <p class="current-muni" *ngIf="currentMunicipalityLabel">
+          আপনি এখন দেখছেন: <b>{{ currentMunicipalityLabel }}</b> এর ওয়ার্ড
+        </p>
       </header>
 
-      <!-- শুধু প্ল্যাটফর্ম অ্যাডমিনের জন্য: কোন পৌরসভার ওয়ার্ড দেখবে -->
       <div class="panel" *ngIf="isPlatformAdmin">
         <label class="field">
           <span>পৌরসভা / সিটি কর্পোরেশন</span>
@@ -45,7 +47,6 @@ interface MunicipalityOption {
 
       <ng-container *ngIf="!isPlatformAdmin || municipalityId !== null">
 
-        <!-- নতুন / সম্পাদনা ফর্ম -->
         <div class="panel" *ngIf="canCreate || editingId !== null">
           <h3>{{ editingId === null ? 'নতুন ওয়ার্ড' : 'ওয়ার্ড সম্পাদনা' }}</h3>
           <div class="row">
@@ -70,7 +71,6 @@ interface MunicipalityOption {
           </div>
         </div>
 
-        <!-- একসাথে অনেক ওয়ার্ড -->
         <div class="panel" *ngIf="canCreate && editingId === null">
           <h3>একসাথে অনেক ওয়ার্ড তৈরি</h3>
           <div class="row">
@@ -93,7 +93,6 @@ interface MunicipalityOption {
           </div>
         </div>
 
-        <!-- তালিকা -->
         <div class="panel">
           <div class="list-head">
             <h3>ওয়ার্ড তালিকা ({{ toBn(filtered.length) }})</h3>
@@ -127,7 +126,7 @@ interface MunicipalityOption {
               </thead>
               <tbody>
                 <tr *ngFor="let w of filtered" [class.inactive]="!w.active" [class.editing]="w.id === editingId">
-                  <td class="num">{{ toBn(w.wardNo) }}</td>
+                  <td class="num">{{ toBn(wardNoOf(w)) }}</td>
                   <td>{{ w.nameBn }}</td>
                   <td>{{ w.nameEn || '—' }}</td>
                   <td>
@@ -152,7 +151,8 @@ interface MunicipalityOption {
           --muted: #5c6b61; --danger: #b3261e; --warn-bg: #fff6df;
           color: var(--ink); max-width: 960px; }
     .wm-head h2 { margin: 0 0 4px; font-size: 20px; }
-    .sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; max-width: 70ch; }
+    .sub { margin: 0 0 8px; color: var(--muted); font-size: 14px; max-width: 70ch; }
+    .current-muni { margin: 0 0 16px; font-size: 14px; background: #e6f4ec; border: 1px solid #b7dcc6; padding: 8px 12px; border-radius: 6px; }
     h3 { margin: 0 0 12px; font-size: 16px; }
     .panel { background: #fff; border: 1px solid var(--line); border-radius: 6px;
              padding: 16px; margin-bottom: 14px; }
@@ -200,9 +200,7 @@ interface MunicipalityOption {
   `]
 })
 export class WardManagementComponent implements OnInit {
-  /** ঐচ্ছিক: না দিলে AuthService থেকে রোল দেখে নিজেই ঠিক করবে */
   @Input() isPlatformAdmin = false;
-  /** বাটন দেখানোর জন্য মাত্র। আসল নিরাপত্তা ব্যাকএন্ডের @PreAuthorize এ আছে */
   @Input() canCreate = true;
   @Input() canUpdate = true;
   @Input() canDelete = true;
@@ -229,7 +227,6 @@ export class WardManagementComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // রুট দিয়ে খুললে @Input আসে না, তাই রোল থেকে নিজেই ঠিক করি
     this.isPlatformAdmin =
       this.isPlatformAdmin ||
       this.auth.hasRole('PLATFORM_ADMIN') ||
@@ -238,8 +235,30 @@ export class WardManagementComponent implements OnInit {
     if (this.isPlatformAdmin) {
       this.loadMunicipalities();
     } else {
+      // সাধারণ ইউজার: নিজের পৌরসভার আইডি AuthService থেকে নেওয়া
+      this.municipalityId = this.auth.getMunicipalityId?.() ?? null;
       this.load();
     }
+  }
+
+  // কোন পৌরসভার ওয়ার্ড দেখছেন, এটা দেখানোর জন্য
+  get currentMunicipalityLabel(): string {
+    if (this.isPlatformAdmin) {
+      if (this.municipalityId === null) return '';
+      return this.municipalities.find(m => m.id === this.municipalityId)?.label ?? `#${this.municipalityId}`;
+    }
+    // সাধারণ ইউজারের জন্য: লগইন করা পৌরসভার নাম
+    const anyAuth: any = this.auth as any;
+    return anyAuth.getMunicipalityName?.()
+      ?? anyAuth.currentUser?.municipalityName
+      ?? anyAuth.currentUser?.municipality?.nameBn
+      ?? 'আপনার পৌরসভা';
+  }
+
+  // ব্যাকএন্ড থেকে code আসে, পুরনো কোডে wardNo আসতো — ২টাই সামলানো
+  wardNoOf(w: Ward): number {
+    const raw: any = (w as any).code ?? (w as any).wardNo ?? 0;
+    return Number(raw) || 0;
   }
 
   get filtered(): Ward[] {
@@ -247,19 +266,17 @@ export class WardManagementComponent implements OnInit {
     return this.wards.filter(w => {
       if (!this.showInactive && !w.active) return false;
       if (!q) return true;
+      const no = String(this.wardNoOf(w));
       return (
-        String(w.wardNo).includes(q) ||
-        this.toBn(w.wardNo).includes(q) ||
+        no.includes(q) ||
+        this.toBn(no).includes(q) ||
         w.nameBn.toLowerCase().includes(q) ||
         (w.nameEn ?? '').toLowerCase().includes(q)
       );
     });
   }
 
-  // ---------- লোড ----------
-
   private loadMunicipalities(): void {
-    // আপনার user-admin কম্পোনেন্টের মতোই AdminService.getMunicipalities() ব্যবহার করছি
     this.admin.getMunicipalities().subscribe({
       next: (res: any) => {
         const data = res?.data ?? res;
@@ -284,8 +301,6 @@ export class WardManagementComponent implements OnInit {
       error: err => { this.loading = false; this.fail(err, 'ওয়ার্ড তালিকা আনা যায়নি'); }
     });
   }
-
-  // ---------- তৈরি / সম্পাদনা ----------
 
   save(): void {
     const wardNo = Number(this.form.wardNo);
@@ -312,7 +327,7 @@ export class WardManagementComponent implements OnInit {
 
   edit(w: Ward): void {
     this.editingId = w.id;
-    this.form = { wardNo: w.wardNo, nameBn: w.nameBn, nameEn: w.nameEn ?? '' };
+    this.form = { wardNo: this.wardNoOf(w), nameBn: w.nameBn, nameEn: w.nameEn ?? '' };
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -320,8 +335,6 @@ export class WardManagementComponent implements OnInit {
     this.editingId = null;
     this.form = this.emptyForm();
   }
-
-  // ---------- বাল্ক ----------
 
   bulkCreate(): void {
     const count = Number(this.bulk.count);
@@ -339,8 +352,6 @@ export class WardManagementComponent implements OnInit {
     });
   }
 
-  // ---------- নিষ্ক্রিয় / সক্রিয় ----------
-
   deactivate(w: Ward): void {
     if (!confirm(`${w.nameBn} নিষ্ক্রিয় করবেন? ড্রপডাউনে আর দেখাবে না, তবে আগের তথ্য থাকবে।`)) return;
     this.wardService.deactivate(w.id, this.municipalityId).subscribe({
@@ -352,7 +363,7 @@ export class WardManagementComponent implements OnInit {
   reactivate(w: Ward): void {
     this.wardService.update(
       w.id,
-      { wardNo: w.wardNo, nameBn: w.nameBn, nameEn: w.nameEn ?? null, active: true },
+      { wardNo: this.wardNoOf(w), nameBn: w.nameBn, nameEn: w.nameEn ?? null, active: true },
       this.municipalityId
     ).subscribe({
       next: () => this.done('ওয়ার্ড সক্রিয় করা হয়েছে'),
@@ -360,9 +371,9 @@ export class WardManagementComponent implements OnInit {
     });
   }
 
-  // ---------- সহায়ক ----------
-
-  toBn(n: number | string): string {
+  // undefined / null আসলেও এরর দেবে না
+  toBn(n: number | string | null | undefined): string {
+    if (n === null || n === undefined || n === '') return '';
     const d = '০১২৩৪৫৬৭৮৯';
     return String(n).replace(/\d/g, c => d[+c]);
   }

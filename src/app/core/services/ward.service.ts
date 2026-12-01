@@ -1,7 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
+import { AuthService } from './auth.service';
+
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -12,7 +14,8 @@ export interface ApiResponse<T> {
 export interface Ward {
   id: number;
   municipalityId: number;
-  wardNo: number;
+  code: string;
+  wardNo?: number;
   nameBn: string;
   nameEn?: string | null;
   active: boolean;
@@ -32,23 +35,31 @@ export interface WardBulkRequest {
 
 @Injectable({ providedIn: 'root' })
 export class WardService {
-  // proxy.conf.json এ /api -> backend থাকলে এটাই ঠিক (আপনার স্ক্রিনশটে /api/v1/wards দেখা গেছে)
   private readonly base = '/api/v1/wards';
+  private http = inject(HttpClient);
+  private authService = inject(AuthService);
 
-  constructor(private http: HttpClient) {}
+  private resolveMunicipalityId(municipalityId?: number | null): number | null {
+    // কম্পোনেন্ট থেকে দিলে সেটা, না দিলে AuthService থেকে নেবে
+    if (municipalityId != null) return municipalityId;
+    const fromAuth = this.authService.getMunicipalityId?.();
+    return fromAuth ?? null;
+  }
 
   private params(municipalityId?: number | null): HttpParams {
     let p = new HttpParams();
-    if (municipalityId != null) p = p.set('municipalityId', String(municipalityId));
+    const id = this.resolveMunicipalityId(municipalityId);
+    if (id != null) p = p.set('municipalityId', String(id));
     return p;
   }
 
-  /** ফর্মের ড্রপডাউনের জন্য: নিজের পৌরসভার সক্রিয় ওয়ার্ড */
-  listForDropdown(): Observable<Ward[]> {
-    return this.http.get<ApiResponse<Ward[]>>(this.base).pipe(map(r => r.data));
+  /** ফর্মের ড্রপডাউনের জন্য */
+  listForDropdown(municipalityId?: number | null): Observable<Ward[]> {
+    return this.http.get<ApiResponse<Ward[]>>(this.base, { params: this.params(municipalityId) })
+      .pipe(map(r => r.data));
   }
 
-  /** ম্যানেজ স্ক্রিনের জন্য: নিষ্ক্রিয়সহ সব ওয়ার্ড */
+  /** ম্যানেজ স্ক্রিনের জন্য */
   listForManagement(municipalityId?: number | null): Observable<Ward[]> {
     return this.http
       .get<ApiResponse<Ward[]>>(`${this.base}/manage`, { params: this.params(municipalityId) })
@@ -56,8 +67,15 @@ export class WardService {
   }
 
   create(body: WardRequest, municipalityId?: number | null): Observable<Ward> {
+    // আসল ফিক্স: wardNo -> code বানিয়ে পাঠানো
+    const payload = {
+      code: String(body.wardNo),
+      nameBn: body.nameBn,
+      nameEn: body.nameEn,
+      active: body.active ?? true
+    };
     return this.http
-      .post<ApiResponse<Ward>>(this.base, body, { params: this.params(municipalityId) })
+      .post<ApiResponse<Ward>>(this.base, payload, { params: this.params(municipalityId) })
       .pipe(map(r => r.data));
   }
 
@@ -68,8 +86,14 @@ export class WardService {
   }
 
   update(id: number, body: WardRequest, municipalityId?: number | null): Observable<Ward> {
+    const payload = {
+      code: String(body.wardNo),
+      nameBn: body.nameBn,
+      nameEn: body.nameEn,
+      active: body.active ?? true
+    };
     return this.http
-      .put<ApiResponse<Ward>>(`${this.base}/${id}`, body, { params: this.params(municipalityId) })
+      .put<ApiResponse<Ward>>(`${this.base}/${id}`, payload, { params: this.params(municipalityId) })
       .pipe(map(r => r.data));
   }
 

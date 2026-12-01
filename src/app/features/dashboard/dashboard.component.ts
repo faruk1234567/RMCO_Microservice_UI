@@ -13,18 +13,10 @@ import { forkJoin } from 'rxjs';
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit {
-  widgets = signal([
-    { title: 'খসড়া কমিটি', count: 0, color: '#f0b429', path: '/committee', desc: 'জমা দেওয়ার অপেক্ষায়' },
-    { title: 'অনুমোদনাধীন', count: 0, color: '#2980b9', path: '/workflow', desc: 'আপনার সিদ্ধান্তের অপেক্ষায়' },
-    { title: 'সক্রিয় কমিটি', count: 0, color: '#0a5c36', path: '/committee', desc: 'বর্তমানে কার্যকর' },
-    { title: 'প্রত্যাখ্যাত', count: 0, color: '#c0392b', path: '/committee', desc: 'পুনরায় জমা দিতে পারেন' },
-  ]);
 
-  recentActivities = [
-    { action: 'নতুন খসড়া তৈরি', target: 'শিক্ষা কমিটি', time: '১০ মিনিট আগে', user: 'আপনি' },
-    { action: 'অনুমোদন সম্পন্ন', target: 'স্বাস্থ্য কমিটি', time: '২ ঘণ্টা আগে', user: 'মেয়র' },
-    { action: 'সদস্য যোগ', target: 'উন্নয়ন কমিটি', time: 'গতকাল', user: 'সচিব' },
-  ];
+
+  // Static আর না — API থেকে আসবে। শুরুতে ফাঁকা।
+  recentActivities = signal<any[]>([]);
 
   constructor(private committeeSvc: CommitteeService, private wf: WorkflowService) {}
 
@@ -32,17 +24,73 @@ export class DashboardComponent implements OnInit {
     forkJoin({
       all: this.committeeSvc.list(),
       pending: this.wf.listPending(),
-    }).subscribe(({ all, pending }) => {
-      const draft = all.filter((c) => c.status === 'DRAFT').length;
-      const active = all.filter((c) => c.status === 'ACTIVE').length;
-      const rejected = all.filter((c) => c.status === 'REJECTED').length;
-      const pendingCount = pending.filter((p) => p.status === 'PENDING' || p.status === 'IN_PROGRESS').length;
-      this.widgets.set([
-        { title: 'খসড়া কমিটি', count: draft, color: '#f0b429', path: '/committee', desc: 'জমা দেওয়ার অপেক্ষায়' },
-        { title: 'অনুমোদনাধীন', count: pendingCount, color: '#2980b9', path: '/workflow', desc: 'আপনার সিদ্ধান্তের অপেক্ষায়' },
-        { title: 'সক্রিয় কমিটি', count: active, color: '#0a5c36', path: '/committee', desc: 'বর্তমানে কার্যকর' },
-        { title: 'প্রত্যাখ্যাত', count: rejected, color: '#c0392b', path: '/committee', desc: 'পুনরায় জমা দিতে পারেন' },
-      ]);
+    }).subscribe({
+      next: ({ all, pending }) => {
+        const list = Array.isArray(all) ? all : [];
+        const pendingList = Array.isArray(pending) ? pending : [];
+
+        const draft = list.filter((c) => c.status === 'DRAFT').length;
+        const active = list.filter((c) => c.status === 'ACTIVE').length;
+        const rejected = list.filter((c) => c.status === 'REJECTED').length;
+        const pendingCount = pendingList.filter((p) => p.status === 'PENDING' || p.status === 'IN_PROGRESS').length;
+
+   
+
+        // ===== সাম্প্রতিক কার্যক্রম — আসল ডাটা থেকে =====
+        // কমিটি লিস্ট + workflow pending লিস্ট মিলিয়ে, নতুনটা উপরে
+        const fromCommittees = list.map((c: any) => ({
+          action: this.actionLabel(c.status),
+          target: c.nameBn || c.name || c.title || '—',
+          time: this.timeAgo(c.updatedAt || c.createdAt),
+          user: c.createdByName || c.createdBy || '—',
+          sortDate: c.updatedAt || c.createdAt,
+        }));
+
+        const fromWorkflow = pendingList.map((p: any) => ({
+          action: 'অনুমোদনের অপেক্ষায়',
+          target: p.committeeNameBn || p.committeeName || p.title || p.nameBn || '—',
+          time: this.timeAgo(p.updatedAt || p.createdAt),
+          user: p.assignedToName || p.currentApproverName || '—',
+          sortDate: p.updatedAt || p.createdAt,
+        }));
+
+        const merged = [...fromCommittees, ...fromWorkflow]
+          .sort((a, b) => new Date(b.sortDate || 0).getTime() - new Date(a.sortDate || 0).getTime())
+          .slice(0, 5);
+
+        this.recentActivities.set(merged);
+      },
+      error: () => {
+        this.recentActivities.set([]);
+      },
     });
+  }
+
+  private actionLabel(status: string): string {
+    const map: Record<string, string> = {
+      DRAFT: 'নতুন খসড়া তৈরি',
+      PENDING: 'অনুমোদনের অপেক্ষায়',
+      IN_PROGRESS: 'অনুমোদন চলছে',
+      ACTIVE: 'কমিটি সক্রিয়',
+      APPROVED: 'অনুমোদন সম্পন্ন',
+      REJECTED: 'কমিটি প্রত্যাখ্যাত',
+    };
+    return map[status] || status || '—';
+  }
+
+  // "১০ মিনিট আগে" — আসল তারিখ থেকে হিসাব, hard-coded না
+  private timeAgo(dateStr: any): string {
+    if (!dateStr) return '—';
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return '—';
+    const diffMs = Date.now() - d.getTime();
+    const mins = Math.floor(diffMs / 60000);
+    if (mins < 1) return 'এইমাত্র';
+    if (mins < 60) return `${mins} মিনিট আগে`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `${hours} ঘণ্টা আগে`;
+    const days = Math.floor(hours / 24);
+    if (days < 30) return `${days} দিন আগে`;
+    return d.toLocaleDateString('bn-BD');
   }
 }
