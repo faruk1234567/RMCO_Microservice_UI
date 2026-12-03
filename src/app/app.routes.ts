@@ -166,6 +166,21 @@ export const routes: Routes = [
       { path: 'notices/campaigns/new', loadComponent: () => import('./features/municipal/notice-campaign-form.component').then(m => m.NoticeCampaignFormComponent) },
       { path: 'notices/campaigns/:id', loadComponent: () => import('./features/municipal/notice-campaign-detail.component').then(m => m.NoticeCampaignDetailComponent) },
       { path: 'notices/print-jobs/new', loadComponent: () => import('./features/municipal/notice-print-job.component').then(m => m.NoticePrintJobComponent) },
+{
+  path: 'holding-entry',
+  loadComponent: () => import('./features/HtaxAssesment/holding-entry.component')
+    .then(m => m.HoldingEntryComponent),
+  data: { permission: 'holding.holdingentry.view' }
+},
+
+
+{ path: 'holding-entry/:id', loadComponent: () => import('./features/HtaxAssesment/holding-entry.component').then(m => m.HoldingEntryComponent) },
+{
+  path: 'htax-master-setup',
+  loadComponent: () => import('./features/HtaxAssesment/htax-master-setup.component')
+    .then(m => m.HtaxMasterSetupComponent),
+  data: { permission: 'holding.mastersetup.view' }
+},
 
       { path: 'audit', loadComponent: () => import('./features/audit/audit-list.component').then(m => m.AuditListComponent) },
     ],

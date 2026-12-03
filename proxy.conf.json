@@ -7,5 +7,20 @@
   "/workflow-service": { "target": "http://127.0.0.1:8080", "secure": false, "changeOrigin": true },
   "/objection-service": { "target": "http://127.0.0.1:8080", "secure": false, "changeOrigin": true },
   "/notification-service": { "target": "http://127.0.0.1:8080", "secure": false, "changeOrigin": true },
-  "/audit-service": { "target": "http://127.0.0.1:8080", "secure": false, "changeOrigin": true }
+  "/audit-service": { "target": "http://127.0.0.1:8080", "secure": false, "changeOrigin": true },
+  
+"/htax-assessment-service"
+:
+{
+"target"
+:
+"http://127.0.0.1:8080",
+"secure"
+:
+false,
+"changeOrigin"
+:
+true
+}
+  
 }
