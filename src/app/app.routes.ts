@@ -181,6 +181,25 @@ export const routes: Routes = [
     .then(m => m.HtaxMasterSetupComponent),
   data: { permission: 'holding.mastersetup.view' }
 },
+// ---------- ✅ Holding Complete Report — একই Component দিয়ে List + Detail ----------
+{
+  path: 'holding-report',
+  loadComponent: () => import('./features/holding-tax/holding-report/holding-report.component')
+    .then(m => m.HoldingReportComponent),
+  data: { permission: 'holding.holdingreport.view' }
+},
+{
+  path: 'holding-report/:id',
+  loadComponent: () => import('./features/holding-tax/holding-report/holding-report.component')
+    .then(m => m.HoldingReportComponent),
+  data: { permission: 'holding.holdingreport.view' }
+},
+{
+  path: 'valuationsettings',
+  loadComponent: () => import('./features/HtaxValuationSettings/valuation-settings.component')
+    .then(m => m.ValuationSettingsComponent),
+  data: { permission: 'holding.valuationsettings.view' }
+},
 
       { path: 'audit', loadComponent: () => import('./features/audit/audit-list.component').then(m => m.AuditListComponent) },
     ],

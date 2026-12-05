@@ -1,0 +1,295 @@
+<!-- ✅ LIST MODE — মেনু থেকে আসলে /holding-report এ লিস্ট দেখাবে -->
+<div class="report-wrap" *ngIf="isListMode">
+  <div class="dash-bar no-print">
+    <button type="button" class="btn-back" (click)="backToDashboard()">← Dashboard</button>
+    <span class="dash-title">হোল্ডিং সম্পূর্ণ রিপোর্ট — লিস্ট</span>
+  </div>
+  <div class="card">
+    <input [(ngModel)]="search" [ngModelOptions]="{standalone:true}"
+      placeholder="হোল্ডিং নং / করদাতার নাম দিয়ে খুঁজুন..." class="search">
+    <p *ngIf="loadingList" class="muted">লিস্ট আসছে...</p>
+    <p *ngIf="!loadingList && !filteredList.length" class="muted">কোনো হোল্ডিং পাওয়া যায় নাই</p>
+    <table *ngIf="!loadingList && filteredList.length">
+      <tr><th>হোল্ডিং নং</th><th>করদাতা</th><th>ওয়ার্ড</th><th>তারিখ</th><th></th></tr>
+      <tr *ngFor="let h of filteredList">
+        <td><b>{{h.holdingNo || h.holdingNumber}}</b></td>
+        <td>{{h.citizenName || h.taxpayerName || h.citizen?.nameBn || h.citizen?.fullName || '-'}}</td>
+        <td>{{h.wardName || h.wardNodeId || '-'}}</td>
+        <td>{{h.assessmentDate | date:'dd-MMM-yyyy'}}</td>
+        <td><button type="button" class="btn-print" (click)="openReport(h)">রিপোর্ট দেখুন →</button></td>
+      </tr>
+    </table>
+  </div>
+</div>
+
+<!-- ✅ DETAIL MODE — লিস্ট থেকে আসলে /holding-report/:id এ রিপোর্ট দেখাবে -->
+<div *ngIf="!isListMode">
+<div class="report-wrap">
+  <div class="dash-bar no-print">
+    <button type="button" class="btn-back" (click)="backToDashboard()">← Dashboard</button>
+    <button type="button" class="btn-back" (click)="backToList()">← Holding List</button>
+    <span class="dash-title">Holding Complete Report</span>
+    <button type="button" class="btn-print" (click)="printReport()">🖨 Print / PDF</button>
+  </div>
+
+  <div *ngIf="loading" class="loading">Report load hocche... Database theke data anchi...</div>
+
+  <div *ngIf="!loading && !holding" class="empty-box">
+    <h3>Report pawa jay nai</h3>
+    <p>Holding ID: {{holdingId}}</p>
+    <button type="button" class="btn-print" (click)="backToList()">Holding List e jan</button>
+  </div>
+
+  <div *ngIf="!loading && holding" class="page">
+    <div class="top">
+      <div>
+        <p>TEST MUNICIPALITY • DIGITAL BANGLADESH</p>
+        <h1>হোল্ডিং ট্যাক্স মূল্যায়ন রিপোর্ট</h1>
+        <p>হোল্ডিং নং: {{holding.holdingNo || holding.holdingNumber}} &nbsp;|&nbsp; তারিখ: {{holding.assessmentDate | date:'dd-MMM-yyyy'}} &nbsp;|&nbsp; Report: {{holding.createdAt | date:'dd-MMM-yyyy'}}</p>
+      </div>
+      <div class="badge">SAVED ✅<small>Holding ID</small>{{holdingId | slice:0:8}}...</div>
+    </div>
+
+    <div class="bar">
+      <div><small>হোল্ডিং নং</small><b>{{holding.holdingNo || holding.holdingNumber || '-'}}</b></div>
+      <div><small>মালিক</small><b>{{owners.length}} জন</b></div>
+      <div><small>ভাড়াটিয়া</small><b>{{tenants.length}} জন</b></div>
+      <div><small>ভবন</small><b>{{structures.length}} টা</b></div>
+      <div><small>বন্ধক / ঋণ</small><b>{{mortgages.length}} টা</b></div>
+    </div>
+
+    <!-- ✅✅ বার্ষিক মূল্যায়ন — শুধু ২ লাইন — .bar এর ঠিক নিচে ✅✅ -->
+    <div class="valuation-mini" *ngIf="valuation" (click)="openProof()" title="Click করে প্রমাণ দেখুন">
+      <div class="val-row">
+        <span>বার্ষিক মূল্যায়ন</span>
+        <span class="v-badge pending" *ngIf="valuation.status==='PENDING'">⏳ PENDING</span>
+        <span class="v-badge approved" *ngIf="valuation.status==='APPROVED'">✅ APPROVED</span>
+        <span class="v-badge final" *ngIf="valuation.status==='FINAL'">🔒 FINAL</span>
+      </div>
+      <div class="val-row amount-row"><span>বার্ষিক মূল্যায়ন:</span><b>৳ {{ valuation.annualValue | number }} 👁️</b></div>
+      <small>Click করে প্রমাণ দেখুন — কোন Settings থেকে কত আসছে</small>
+      <div class="val-actions no-print" (click)="$event.stopPropagation()">
+        <button type="button" *ngIf="valuation.status==='PENDING'" (click)="approveValuation()">✅ অনুমোদন</button>
+        <button type="button" *ngIf="valuation.status==='APPROVED'" (click)="finalizeValuation()">🔒 Final করুন</button>
+        <button type="button" *ngIf="valuation.status==='PENDING'" (click)="calculateValuation()">🔄 আবার হিসাব</button>
+      </div>
+      <small *ngIf="valuationMsg">{{ valuationMsg }}</small>
+    </div>
+    <div class="valuation-mini" *ngIf="!valuation">
+      <div class="val-row"><span>বার্ষিক মূল্যায়ন</span><span class="v-badge none">❌ Calculation হয় নাই</span></div>
+      <div class="val-row amount-row"><span>বার্ষিক মূল্যায়ন:</span><b>—</b></div>
+      <button type="button" class="btn-calc no-print" (click)="calculateValuation()">🧮 Calculation করুন — PENDING হবে</button>
+      <small *ngIf="valuationMsg">{{ valuationMsg }}</small>
+    </div>
+
+    <div class="sec">
+      <h2><span>১</span> করদাতা — Taxpayer (A)</h2>
+      <div class="grid">
+        <div><small>করদাতার নাম</small><b>{{citizen?.fullName || citizen?.nameBn || holding.taxpayerName || '-'}}</b></div>
+        <div><small>মোবাইল</small><b>{{citizen?.mobile || citizen?.phone || holding.mobile || '-'}}</b></div>
+        <div><small>NID</small><b>{{citizen?.nid || citizen?.nidNo || holding.nid || '-'}}</b></div>
+        <div><small>পিতার নাম</small><b>{{citizen?.fatherName || holding.fatherName || '-'}}</b></div>
+        <div><small>হোল্ডিং নং</small><b>{{holding.holdingNo || '-'}}</b></div>
+        <div><small>পূর্ববর্তী হোল্ডিং</small><b>{{holding.oldHoldingNo || '-'}}</b></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2><span>২</span> অবস্থান — Location</h2>
+      <div class="grid">
+        <div><small>সার্কেল</small><b>{{holding.circleName || '-'}}</b></div>
+        <div><small>ওয়ার্ড</small><b>{{holding.wardName || '-'}}</b></div>
+        <div><small>মহল্লা</small><b>{{holding.mohollaName || '-'}}</b></div>
+        <div><small>রাস্তা</small><b>{{holding.roadName || '-'}}</b></div>
+        <div><small>ঠিকানা</small><b>{{holding.addressText || holding.address || '-'}}</b></div>
+        <div><small>হোল্ডিং টাইপ</small><b>{{holding.holdingTypeName || holding.holdingType || '-'}}</b></div>
+        <div><small>হোল্ডিং ব্যবহার</small><b>{{holding.holdingUseName || holding.holdingUse || '-'}}</b></div>
+        <div><small>করদাতার ধরন</small><b>{{holding.taxpayerTypeName || holding.taxpayerType || '-'}}</b></div>
+        <div><small>মূল্যায়নের ধরন</small><b>{{holding.assessmentTypeName || holding.assessmentType || '-'}}</b></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2><span>৩</span> মালিক ও ভাড়াটিয়া — আলাদা</h2>
+      <div class="grid2">
+        <div class="owner-box">
+          <b>👤 মালিক — {{owners.length}} জন</b>
+          <div *ngIf="!owners.length" class="muted">মালিক পাওয়া যায় নাই</div>
+          <div *ngFor="let o of owners; let i=index" class="person-row">
+            <div class="person-photo" *ngIf="getPersonPhoto(o, 'MALIK', i)"><img [src]="getPersonPhoto(o, 'MALIK', i)"></div>
+            <div><b>{{o.displayName || '-'}}</b><small *ngIf="o.mobile">মোবাইল: {{o.mobile}} • </small><small>ভাগ: {{o.sharePercent || 100}}% • {{o.isPrimary ? 'প্রধান মালিক' : ''}} • Valid: {{o.validFrom || '-'}} • Note: {{o.shareNote || '-'}}</small></div>
+          </div>
+        </div>
+        <div class="tenant-box">
+          <b>👥 ভাড়াটিয়া — {{tenants.length}} জন</b>
+          <div *ngIf="!tenants.length" class="muted">ভাড়াটিয়া নাই</div>
+          <div *ngFor="let o of tenants; let i=index" class="person-row">
+            <div class="person-photo" *ngIf="getPersonPhoto(o, 'VARATIA', i)"><img [src]="getPersonPhoto(o, 'VARATIA', i)"></div>
+            <div><b>{{o.displayName || '-'}}</b><small *ngIf="o.mobile">মোবাইল: {{o.mobile}} • </small><small>ভাগ: {{o.sharePercent || '-'}}% • {{o.isPrimary ? 'প্রধান ভাড়াটিয়া' : ''}} • Valid: {{o.validFrom || '-'}} • Note: {{o.shareNote || '-'}}</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2><span>৪</span> ভবন — Building (B) — {{structures.length}} টা</h2>
+      <div *ngIf="!structures.length" class="muted">ভবন পাওয়া যায় নাই</div>
+      <div *ngFor="let s of structures; let i=index" class="building-block">
+        <div class="b-head">🏠 ভবন {{i+1}} — {{s.buildingKind || '-'}} / {{s.constructionKind || '-'}}</div>
+        <table>
+          <tr><th>বিবরণ</th><th>মান</th><th>বিবরণ</th><th>মান</th></tr>
+          <tr><td>ব্যবহার</td><td>{{s.useKind || '-'}}</td><td>ভাড়া / দখল</td><td>{{s.occupancyType || '-'}}</td></tr>
+          <tr><td>বসবাসকারীর অবস্থা</td><td>{{s.occupantStatus || '-'}}</td><td>বর্তমান অবস্থা</td><td>{{s.currentCondition || s.conditionNote || '-'}}</td></tr>
+          <tr><td>তলা</td><td>{{s.floorCount || '-'}}</td><td>কক্ষ / বাথরুম</td><td>{{s.roomCount || '-'}} / {{s.bathroomCount || '-'}}</td></tr>
+          <tr><td>সিঁড়ি</td><td>{{s.staircase || s.staircaseNote || '-'}}</td><td>বারান্দা</td><td>{{s.verandaStatus || s.verandaNote || '-'}}</td></tr>
+          <tr><td>বয়স</td><td>{{s.ageYears || '-'}} বছর</td><td>দখল / ভাড়া অংশ</td><td>{{s.ownerPartArea || '-'}} / {{s.occupierPartArea || '-'}}</td></tr>
+          <tr><td>দৈর্ঘ্য × প্রস্থ</td><td>{{s.lengthFt || '-'}} × {{s.widthFt || '-'}} ফুট</td><td>মোট আয়তন</td><td><b>{{s.totalFloorArea || '-'}} বর্গফুট</b></td></tr>
+          <tr><td>প্রতি বর্গফুট</td><td>{{s.costPerSqft || '-'}} টাকা</td><td>সর্বমোট নির্মাণ ব্যয়</td><td><b>{{s.totalConstructionCost || '-'}} টাকা</b></td></tr>
+          <tr><td>মাসিক ভাড়া (ক)</td><td>{{s.monthlyRent || '-'}} টাকা</td><td>বাৎসরিক ভাড়া (খ)</td><td>{{s.probableAnnualRent || '-'}} টাকা</td></tr>
+        </table>
+        <div class="photo-row" *ngIf="getStructurePhoto(s, i)"><img [src]="getStructurePhoto(s, i)"><span>ভবনের ছবি — Entry থেকে তোলা</span></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2><span>৫</span> জমি — Land</h2>
+      <div *ngIf="!land" class="muted">জমির তথ্য পাওয়া যায় নাই</div>
+      <div class="grid" *ngIf="land">
+        <div><small>মোট জমি — কাঠা / শতক</small><b>{{land?.totalKatha || 0}} কাঠা {{land?.totalShotok || 0}} শতক</b></div>
+        <div><small>মোট জমি</small><b>{{land?.totalSqft || '-'}} বর্গফুট</b></div>
+        <div><small>মোট জমি (Decimal)</small><b>{{land?.totalArea || '-'}} শতাংশ</b></div>
+        <div><small>খালি জমি</small><b>{{land?.vacantSqft || '-'}} বর্গফুট</b></div>
+        <div><small>খালি — কাঠা / শতক</small><b>{{land?.vacantKatha || 0}} কাঠা {{land?.vacantShotok || 0}} শতক</b></div>
+        <div><small>ভূমি উন্নয়ন কর</small><b>{{land?.landDevelopmentTax || '-'}} টাকা</b></div>
+      </div>
+      <div class="photo-row" *ngIf="land && getLandPhoto()"><img [src]="getLandPhoto()"><span>জমির ছবি</span></div>
+    </div>
+
+    <div class="sec">
+      <h2><span>৬</span> বন্ধক / ঋণ — Mortgage — {{mortgages.length}} টা</h2>
+      <div *ngIf="!mortgages.length" class="muted">বন্ধক নাই</div>
+      <table *ngIf="mortgages.length">
+        <tr><th>ঋণদাতার ধরন</th><th>ব্যাংক / প্রতিষ্ঠান</th><th>ঋণ</th><th>বাৎসরিক সুদ</th><th>হার %</th><th>বাণিজ্যিক?</th></tr>
+        <tr *ngFor="let m of mortgages">
+          <td>{{m.lenderKind || '-'}}</td><td>{{m.lenderName || '-'}}</td><td>{{m.loanAmount || '-'}} টাকা</td><td>{{m.annualInterest || '-'}} টাকা</td><td>{{m.interestRate || '-'}}%</td>
+          <td>{{m.isCommercial ? 'হ্যাঁ — ' + (m.businessType || '') + ' | আয়: ' + (m.monthlyCommercialIncome || '-') + ' | TL: ' + (m.tradeLicenseNo || '-') : 'না'}}</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="sec">
+      <h2><span>📸</span> ছবি — Photos</h2>
+      <div class="photos">
+        <div class="photo" *ngFor="let o of owners; let i=index">
+          <div class="box" *ngIf="getPersonPhoto(o, 'MALIK', i)"><img [src]="getPersonPhoto(o, 'MALIK', i)"></div>
+          <div class="box" *ngIf="!getPersonPhoto(o, 'MALIK', i)">👤</div><b>মালিকের ছবি</b><small>{{o.displayName || ''}}</small>
+        </div>
+        <div class="photo" *ngFor="let o of tenants; let i=index">
+          <div class="box" *ngIf="getPersonPhoto(o, 'VARATIA', i)"><img [src]="getPersonPhoto(o, 'VARATIA', i)"></div>
+          <div class="box" *ngIf="!getPersonPhoto(o, 'VARATIA', i)">👥</div><b>ভাড়াটিয়ার ছবি</b><small>{{o.displayName || ''}}</small>
+        </div>
+        <div class="photo" *ngFor="let s of structures; let i=index">
+          <div class="box" *ngIf="getStructurePhoto(s, i)"><img [src]="getStructurePhoto(s, i)"></div>
+          <div class="box" *ngIf="!getStructurePhoto(s, i)">🏠</div><b>ভবনের ছবি</b>
+        </div>
+        <div class="photo" *ngIf="land && getLandPhoto()"><div class="box"><img [src]="getLandPhoto()"></div><b>জমির ছবি</b></div>
+      </div>
+      <p class="muted" *ngIf="!owners.length && !structures.length">ছবি Database e save thakle ekhane dekhabe.</p>
+    </div>
+
+    <div class="sec">
+      <h2><span>✓</span> সারাংশ</h2>
+      <div class="note">এই হোল্ডিংটি সফলভাবে Save হয়েছে। Holding No <b>{{holding.holdingNo}}</b>। <b>পরের ধাপ: Step-3 Holding Tax Calculation</b></div>
+      <div class="sign">
+        <div>Prepared By<br><b>Md. Omar Faruk</b><br>Municipality Admin</div>
+        <div style="text-align:center">Date<br><b>{{holding.createdAt | date:'dd-MMM-yyyy'}}</b></div>
+        <div style="text-align:right">Approved By<br><b>Mayor</b><br>Test Municipality</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ✅✅ প্রমাণ Modal — সারাংশের নিচে — Page এর বাইরে ✅✅ -->
+<div class="modal no-print" *ngIf="showProof && valuation">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div><h2>📋 বার্ষিক মূল্যায়ন — প্রমাণ</h2><p>Holding: {{ holding?.holdingNo }} — {{ valuation.valuationType==='RENTED' ? '(ক) সম্পূর্ণ ভাড়া' : valuation.valuationType==='OCCUPIED' ? '(খ) সম্পূর্ণ দখল' : '(গ) আংশিক — ভাড়া + দখল' }}</p><p>Settings: {{ valuation.assessmentYear }} — Status: {{ valuation.status }}</p></div>
+      <button type="button" class="close" (click)="showProof=false">✕</button>
+    </div>
+    <table *ngIf="valuation.valuationType==='RENTED'">
+      <tr><th>ক্রমিক</th><th>বিবরণ</th><th>Settings থেকে</th><th>হিসাব</th><th>টাকা</th></tr>
+      <tr><td>১</td><td>মাসিক ভাড়া</td><td>Holding Entry</td><td>{{ valuation.monthlyRent | number }} × ১২</td><td>{{ valuation.grossAnnualValue | number }}</td></tr>
+      <tr><td>২</td><td>বাদ — রক্ষণাবেক্ষণ</td><td>{{ valuation.rentedMaintenanceMonths }} মাস</td><td>{{ valuation.monthlyRent | number }} × {{ valuation.rentedMaintenanceMonths }}</td><td>− {{ valuation.maintenanceDeduction | number }}</td></tr>
+      <tr><td>৩</td><td>বাদ — বন্ধকী সুদ</td><td>{{ valuation.isCommercial ? valuation.rentedMortgageCommercialPercent : valuation.rentedMortgageNonCommercialPercent }}% — {{ valuation.lenderKinds }}</td><td>{{ valuation.mortgageInterest | number }} × {{ valuation.isCommercial ? valuation.rentedMortgageCommercialPercent : valuation.rentedMortgageNonCommercialPercent }}%</td><td>− {{ valuation.mortgageDeduction | number }}</td></tr>
+      <tr class="total"><td colspan="4"><b>বার্ষিক মূল্যায়ন</b></td><td><b>৳ {{ valuation.annualValue | number }}</b></td></tr>
+    </table>
+    <table *ngIf="valuation.valuationType==='OCCUPIED'">
+      <tr><th>ক্রমিক</th><th>বিবরণ</th><th>Settings থেকে</th><th>হিসাব</th><th>টাকা</th></tr>
+      <tr><td>১</td><td>সম্ভাব্য বাৎসরিক ভাড়া</td><td>Holding Entry</td><td>—</td><td>{{ valuation.probableAnnualRent | number }}</td></tr>
+      <tr><td>২</td><td>ইমারত + ভূমি কর এর {{ valuation.landValuePercent }}%</td><td>{{ valuation.landValuePercent }}%</td><td>({{ valuation.buildingValue | number }} + {{ valuation.landTax | number }}) × {{ valuation.landValuePercent }}%</td><td>{{ valuation.byValueAmount | number }}</td></tr>
+      <tr><td>৩</td><td>Base — যেটা কম</td><td>MIN(১, ২)</td><td>MIN</td><td>{{ valuation.grossAnnualValue | number }}</td></tr>
+      <tr><td>৪</td><td>বাদ — (অ)</td><td>{{ valuation.occupiedMaintenanceMonths }} মাস / ১/{{ valuation.occupiedMaintenanceDivisor }} — {{ valuation.occupiedDeductionASelection }}</td><td>—</td><td>− {{ valuation.deductionA | number }}</td></tr>
+      <tr><td>৫</td><td>বাদ — (আ)</td><td>১/{{ valuation.occupiedDeductionBDivisor }}</td><td>({{ valuation.grossAnnualValue | number }} − {{ valuation.deductionA | number }}) ÷ {{ valuation.occupiedDeductionBDivisor }}</td><td>− {{ valuation.deductionB | number }}</td></tr>
+      <tr><td>৬</td><td>বাদ — বন্ধকী সুদ</td><td>{{ valuation.isCommercial ? '১/'+valuation.occupiedCommercialMortgageDivisor : valuation.rentedMortgageNonCommercialPercent+'%' }} — {{ valuation.lenderKinds }}</td><td>—</td><td>− {{ valuation.mortgageDeduction | number }}</td></tr>
+      <tr class="total"><td colspan="4"><b>বার্ষিক মূল্যায়ন</b></td><td><b>৳ {{ valuation.annualValue | number }}</b></td></tr>
+    </table>
+    <table *ngIf="valuation.valuationType==='PARTIAL'">
+      <tr><th>ক্রমিক</th><th>বিবরণ</th><th>Settings থেকে</th><th>হিসাব</th><th>টাকা</th></tr>
+      <tr><td>১</td><td>ভাড়া অংশ — (ক) দিয়ে</td><td>রক্ষণাবেক্ষণ {{ valuation.rentedMaintenanceMonths }} মাস — সুদ {{ valuation.rentedMortgageNonCommercialPercent }}%</td><td>(ক) মোট × {{ valuation.rentedAreaPercent }}%</td><td>{{ valuation.rentedPart | number }}</td></tr>
+      <tr><td>২</td><td>দখল অংশ — (খ) দিয়ে</td><td>{{ valuation.landValuePercent }}% — (অ) ১/{{ valuation.occupiedMaintenanceDivisor }} — (আ) ১/{{ valuation.occupiedDeductionBDivisor }}</td><td>(খ) মোট × {{ 100 - valuation.rentedAreaPercent }}%</td><td>{{ valuation.occupiedPart | number }}</td></tr>
+      <tr class="total"><td colspan="4"><b>বার্ষিক মূল্যায়ন — ভাড়া + দখল</b></td><td><b>৳ {{ valuation.annualValue | number }}</b></td></tr>
+    </table>
+    <p class="note">⚠️ এই প্রমাণ Settings এর Snapshot — পরে Settings বদলালেও এই Holding এর প্রমাণ বদলাবে না</p>
+  </div>
+</div>
+
+<style>
+.report-wrap{max-width:960px;margin:0 auto;padding:14px;font-family:'Hind Siliguri',system-ui,sans-serif}
+.dash-bar{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #eee;border-radius:12px;padding:12px;margin-bottom:14px}
+.dash-title{font-weight:800;flex:1;text-align:center}
+.btn-back{background:#fff;border:1px solid #ddd;padding:9px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+.btn-print{background:#0f7a4a;color:#fff;border:0;padding:10px 16px;border-radius:8px;cursor:pointer;font-weight:700}
+.loading,.empty-box{background:#fff;padding:30px;text-align:center;border-radius:12px}
+.page{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.06)}
+.top{background:#0f3d2e;color:#fff;padding:22px 26px;display:flex;justify-content:space-between;align-items:flex-start}
+.top h1{margin:0;font-size:24px}.top p{margin:6px 0 0;opacity:.85;font-size:13px}
+.badge{background:#fff;color:#0f3d2e;padding:8px 14px;border-radius:20px;font-weight:800;font-size:12px;text-align:center}
+.badge small{display:block;font-weight:600;opacity:.7}
+.bar{padding:14px 26px;display:flex;gap:12px;flex-wrap:wrap;border-bottom:1px solid #e5e7eb;background:#e6f9ee}
+.bar div{background:#fff;border:1px solid #d1fae5;border-radius:10px;padding:10px 14px;flex:1;min-width:120px}
+.bar small{display:block;color:#888;font-size:11px}.bar b{font-size:15px}
+.sec{padding:18px 26px;border-bottom:1px solid #f0f0f0}.sec h2{margin:0 0 14px;font-size:17px;display:flex;gap:10px;align-items:center}
+.sec h2 span{width:30px;height:30px;border-radius:8px;background:#0f3d2e;color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}.grid>div{background:#f8faf8;border:1px solid #eef0ef;padding:12px;border-radius:10px}.grid small{display:block;color:#888;font-size:11px}.grid b{font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.owner-box{background:#f0fdf4;border:1px solid #bbf7d0;padding:14px;border-radius:12px}.tenant-box{background:#faf5ff;border:1px solid #ddd6fe;padding:14px;border-radius:12px}
+.person-row{display:flex;gap:10px;align-items:center;margin-top:10px}.person-row small{display:block;color:#666;font-size:12px}
+.person-photo img{width:56px;height:56px;object-fit:cover;border-radius:50%;border:1px solid #ddd}
+.muted{color:#888;font-size:13px;padding:10px 0}
+.building-block{border:1px solid #eee;border-radius:12px;padding:14px;margin-bottom:12px}.b-head{font-weight:800;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{background:#f7f7f7;text-align:left;padding:10px}td{padding:10px;border-bottom:1px solid #f0f0f0}
+.photo-row{display:flex;gap:12px;align-items:center;margin-top:12px}.photo-row img{width:160px;height:110px;object-fit:cover;border-radius:10px;border:1px solid #ddd}.photo-row span{font-size:13px;color:#555}
+.photos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}.photo{border:1px dashed #cbd5e1;border-radius:12px;padding:12px;text-align:center}.photo .box{height:130px;border-radius:10px;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:42px;overflow:hidden}.photo .box img{width:100%;height:100%;object-fit:cover}.photo b{display:block;margin-top:8px}.photo small{color:#888}
+.note{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px;font-size:13px;line-height:1.6}
+.sign{display:flex;justify-content:space-between;margin-top:26px;padding-top:16px;border-top:1px dashed #ddd;font-size:13px}
+.card{background:#fff;border-radius:12px;padding:16px}
+.search{width:100%;padding:11px;border:1px solid #ddd;border-radius:10px;margin-bottom:12px}
+/* ✅ Valuation Mini Card + Modal */
+.valuation-mini{background:#fff;border:1px solid #eee;border-left:6px solid #0f7a4a;border-radius:12px;padding:14px 16px;margin:14px 26px;cursor:pointer}
+.val-row{display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.amount-row{margin-top:8px}.amount-row b{font-size:22px;color:#0f3d2e}
+.valuation-mini small{display:block;color:#0f7a4a;font-size:12px;margin-top:6px}
+.v-badge{padding:5px 10px;border-radius:20px;font-size:12px;font-weight:700;background:#fef3c7}
+.v-badge.approved{background:#dcfce7}.v-badge.final{background:#0f3d2e;color:#fff}.v-badge.none{background:#f1f5f9}
+.val-actions{display:flex;gap:8px;margin-top:10px}.val-actions button{background:#fff;border:1px solid #ddd;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:700}
+.btn-calc{background:#0f7a4a;color:#fff;border:0;padding:10px 16px;border-radius:8px;cursor:pointer;font-weight:700;margin-top:10px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:99;padding:14px}
+.modal-box{background:#fff;border-radius:14px;padding:20px;max-width:820px;width:100%;max-height:90vh;overflow:auto}
+.modal-head{display:flex;justify-content:space-between;align-items:flex-start}.modal-head h2{margin:0}.modal-head p{color:#666;font-size:13px;margin:4px 0}
+.close{border:0;background:#f1f5f9;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:16px}
+.modal-box table{width:100%;border-collapse:collapse;font-size:13px;margin:14px 0}.modal-box th{background:#f7f7f7;text-align:left;padding:10px}.modal-box td{padding:10px;border-bottom:1px solid #eee}
+.modal-box .total td{background:#f0fdf4}.modal-box .note{font-size:12px;color:#888}
+@media print{.no-print{display:none!important}.report-wrap{padding:0}.page{box-shadow:none}}
+@media(max-width:600px){.grid,.photos{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}.dash-bar{flex-wrap:wrap}}
+</style>

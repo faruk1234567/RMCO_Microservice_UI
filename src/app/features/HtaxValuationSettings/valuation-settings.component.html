@@ -1,0 +1,466 @@
+<div class="page">
+
+  <!-- ===== Header ===== -->
+  <header class="top">
+    <div>
+      <h1>⚖️ বার্ষিক মূল্যায়ন সেটিংস</h1>
+      <p>আগে Rate ঠিক করুন — ডান পাশে সাথে সাথে (ক)(খ)(গ) হিসাব দেখুন</p>
+    </div>
+    <button class="btn ghost" (click)="newForm()">＋ নতুন Settings</button>
+  </header>
+
+  <!-- ===== Active summary ===== -->
+  <section class="summary" *ngIf="form.assessmentYear">
+    <div class="pill live"><i></i> এখন চলছে</div>
+    <div class="chip"><small>বছর</small><b>{{form.assessmentYear}}</b></div>
+    <div class="chip"><small>কার্যকর</small><b>{{form.validFrom | date:'dd MMM yyyy'}}</b></div>
+    <div class="chip"><small>সাধারণ Rate</small><b>{{form.landValuePercent}}%</b></div>
+    <div class="chip"><small>(ক) রক্ষণাবেক্ষণ</small><b>{{form.rentedMaintenanceMonths}} মাস</b></div>
+    <div class="chip"><small>(খ) (অ) → (আ)</small><b>১/{{form.occupiedMaintenanceDivisor}} → ১/{{form.occupiedDeductionBDivisor}}</b></div>
+  </section>
+
+  <!-- ===== Reusable stepper ===== -->
+  <ng-template #stepper let-key="key" let-unit="unit" let-step="step" let-min="min" let-max="max">
+    <div class="stepper">
+      <button type="button" (click)="bump(key, -step, min, max)" aria-label="কমান">−</button>
+      <input type="number" [(ngModel)]="form[key]" [ngModelOptions]="{standalone:true}">
+      <span class="unit">{{unit}}</span>
+      <button type="button" (click)="bump(key, step, min, max)" aria-label="বাড়ান">＋</button>
+    </div>
+  </ng-template>
+
+  <!-- ===== Reusable toggle ===== -->
+  <ng-template #toggle let-key="key" let-label="label" let-law="law">
+    <label class="switch">
+      <input type="checkbox" [(ngModel)]="form[key]" [ngModelOptions]="{standalone:true}">
+      <span class="track"><span class="thumb"></span></span>
+      <span class="sw-text">{{label}}<em *ngIf="law">{{law}}</em></span>
+    </label>
+  </ng-template>
+
+  <div class="layout">
+
+    <!-- ================= LEFT: Settings ================= -->
+    <main>
+
+      <!-- Tabs -->
+      <nav class="tabs">
+        <button *ngFor="let t of tabs; let i = index" [class.on]="tab === t.id" [class.done]="i < tabIndex" (click)="tab = t.id">
+          <span class="num">{{i < tabIndex ? '✓' : i + 1}}</span>{{t.label}}
+        </button>
+      </nav>
+
+      <!-- 1: General -->
+      <section class="card" *ngIf="tab === 'general'">
+        <h2>📅 কোন বছরের জন্য?</h2>
+        <div class="grid3">
+          <label class="f">Assessment Year *
+            <select [(ngModel)]="form.assessmentYear" [ngModelOptions]="{standalone:true}">
+              <option value="2025-26">2025-26</option><option value="2026-27">2026-27</option><option value="2027-28">2027-28</option>
+            </select></label>
+          <label class="f">কবে থেকে *
+            <input type="date" [(ngModel)]="form.validFrom" [ngModelOptions]="{standalone:true}"></label>
+          <label class="f">কবে পর্যন্ত <small>(ঐচ্ছিক)</small>
+            <input type="date" [(ngModel)]="form.validTo" [ngModelOptions]="{standalone:true}"></label>
+        </div>
+        <label class="f">মন্তব্য
+          <input type="text" [(ngModel)]="form.note" [ngModelOptions]="{standalone:true}" placeholder="যেমন — ২০২৬ এর নতুন Rate"></label>
+
+        <div class="divider"></div>
+        <h2>📐 সাধারণ Rate <small>সাড়ে সাত ভাগ</small></h2>
+        <p class="hint">ভূমি উন্নয়ন করসহ ইমারতের মূল্যের কত % হবে Annual Value?</p>
+        <ng-container *ngTemplateOutlet="stepper; context:{key:'landValuePercent', unit:'%', step:0.5, min:0.5, max:100}"></ng-container>
+        <p class="law">আইন: (খ) — ইমারতের মূল্যের ৭.৫%</p>
+      </section>
+
+      <!-- 2: Rented (ক) -->
+      <section class="card blue" *ngIf="tab === 'rented'">
+        <h2>🏠 (ক) সম্পূর্ণ ভাড়া <small>ভাড়া থেকে যা বাদ যাবে</small></h2>
+        <div class="grid3">
+          <div class="field">
+            <div class="lbl">রক্ষণাবেক্ষণ — কত মাস?</div>
+            <ng-container *ngTemplateOutlet="stepper; context:{key:'rentedMaintenanceMonths', unit:'মাস', step:1, min:0, max:12}"></ng-container>
+            <p class="law">(ক) — ২ মাসের ভাড়া বাদ</p>
+          </div>
+          <div class="field">
+            <div class="lbl">অ-বাণিজ্যিক — সুদের কত %?</div>
+            <ng-container *ngTemplateOutlet="stepper; context:{key:'rentedMortgageNonCommercialPercent', unit:'%', step:5, min:0, max:100}"></ng-container>
+            <p class="law">(ক) — পুরা সুদ বাদ</p>
+          </div>
+          <div class="field">
+            <div class="lbl">বাণিজ্যিক — সুদের কত %?</div>
+            <ng-container *ngTemplateOutlet="stepper; context:{key:'rentedMortgageCommercialPercent', unit:'%', step:5, min:0, max:100}"></ng-container>
+            <p class="law">হোটেল / হাসপাতাল / অফিস</p>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <ng-container *ngTemplateOutlet="toggle; context:{key:'abnormalRentCheck', label:'ভাড়া অস্বাভাবিক হলে এলাকার একই ধরনের ভাড়া দেখবে', law:'(ক) — শেষ প্যারা'}"></ng-container>
+      </section>
+
+      <!-- 3: Occupied (খ) -->
+      <section class="card orange" *ngIf="tab === 'occupied'">
+        <h2>🏡 (খ) সম্পূর্ণ দখল <small>ধাপে ধাপে বাদ যাবে</small></h2>
+
+        <div class="step">
+          <div class="step-h"><span class="badge">অ</span> রক্ষণাবেক্ষণ</div>
+          <div class="grid3">
+            <div class="field">
+              <div class="lbl">কত মাসের ভাড়া?</div>
+              <ng-container *ngTemplateOutlet="stepper; context:{key:'occupiedMaintenanceMonths', unit:'মাস', step:1, min:0, max:12}"></ng-container>
+            </div>
+            <div class="field">
+              <div class="lbl">অথবা কত ভাগের ১ ভাগ?</div>
+              <ng-container *ngTemplateOutlet="stepper; context:{key:'occupiedMaintenanceDivisor', unit:'১/' + form.occupiedMaintenanceDivisor, step:1, min:2, max:50}"></ng-container>
+            </div>
+            <div class="field">
+              <div class="lbl">দুটোর মধ্যে কোনটা?</div>
+              <div class="seg">
+                <button type="button" [class.on]="form.occupiedDeductionASelection==='MIN'" (click)="form.occupiedDeductionASelection='MIN'">ছোটটা</button>
+                <button type="button" [class.on]="form.occupiedDeductionASelection==='MAX'" (click)="form.occupiedDeductionASelection='MAX'">বড়টা</button>
+                <button type="button" [class.on]="form.occupiedDeductionASelection==='MONTHS'" (click)="form.occupiedDeductionASelection='MONTHS'">মাসেরটা</button>
+              </div>
+            </div>
+          </div>
+          <p class="law">(খ)(অ) — ২ মাসের ভাড়া অথবা বার্ষিক মূল্যের ১/৬, যা প্রযোজ্য</p>
+        </div>
+
+        <div class="step">
+          <div class="step-h"><span class="badge">আ</span> (অ) বাদ দেওয়ার পর</div>
+          <div class="field">
+            <div class="lbl">বাকির কত ভাগের ১ ভাগ বাদ?</div>
+            <ng-container *ngTemplateOutlet="stepper; context:{key:'occupiedDeductionBDivisor', unit:'১/' + form.occupiedDeductionBDivisor, step:1, min:2, max:50}"></ng-container>
+          </div>
+          <p class="law">(খ)(আ) — (অ) বাদ দেওয়ার পর বার্ষিক মূল্যের ১/৪</p>
+        </div>
+
+        <div class="step">
+          <div class="step-h"><span class="badge">ঈ</span> বাণিজ্যিক বন্ধক</div>
+          <div class="field">
+            <div class="lbl">সুদের কত ভাগের ১ ভাগ বাদ?</div>
+            <ng-container *ngTemplateOutlet="stepper; context:{key:'occupiedCommercialMortgageDivisor', unit:'১/' + form.occupiedCommercialMortgageDivisor, step:1, min:1, max:50}"></ng-container>
+          </div>
+          <p class="law">(খ)(ঈ) বাণিজ্যিক — সুদের ১/৪ বাদ · (খ)(ই) অ-বাণিজ্যিক — পুরা সুদ, (ক) থেকে Auto আসবে</p>
+        </div>
+      </section>
+
+      <!-- 4: Partial (গ) -->
+      <section class="card purple" *ngIf="tab === 'partial'">
+        <h2>🏘️ (গ) আংশিক <small>কিছু লিখতে হবে না</small></h2>
+        <div class="flow">
+          <div class="flow-box blue"><small>ভাড়া অংশ</small><b>(ক) নিয়মে</b></div>
+          <div class="flow-op">＋</div>
+          <div class="flow-box orange"><small>দখল অংশ</small><b>(খ) নিয়মে</b></div>
+          <div class="flow-op">＝</div>
+          <div class="flow-box purple"><small>মোট</small><b>(গ) আংশিক</b></div>
+        </div>
+        <p class="hint">ভাড়া অংশের % ডান পাশের Calculator-এ Slider দিয়ে Test করতে পারবেন।</p>
+      </section>
+
+      <!-- 5: Lender -->
+      <section class="card" *ngIf="tab === 'lender'">
+        <h2>🏦 বন্ধক / ঋণদাতা <small>কাদের সুদ বাদ যাবে?</small></h2>
+        <div class="lenders">
+          <button type="button" *ngFor="let o of lenderOptions" class="lender" [class.on]="selectedLenders.includes(o.code)" (click)="toggleLender(o.code)">
+            <span class="tick">{{selectedLenders.includes(o.code) ? '✓' : ''}}</span>{{o.label}}
+          </button>
+        </div>
+        <div class="divider"></div>
+        <ng-container *ngTemplateOutlet="toggle; context:{key:'requireRegisteredDeed', label:'নিবন্ধিত দলিল না থাকলে সুদ বাদ দেবে না'}"></ng-container>
+      </section>
+
+      <!-- Wizard nav -->
+      <div class="wiz">
+        <button class="btn ghost" (click)="prevTab()" [disabled]="tabIndex === 0">← আগের</button>
+        <span class="muted">ধাপ {{tabIndex + 1}} / {{tabs.length}}</span>
+        <button class="btn ghost" (click)="nextTab()" [disabled]="tabIndex === tabs.length - 1">পরের →</button>
+      </div>
+
+      <!-- History list -->
+      <section class="card">
+        <h2>📋 আগের Settings গুলো</h2>
+        <input class="search" [(ngModel)]="search" [ngModelOptions]="{standalone:true}" placeholder="🔍 Year / মন্তব্য দিয়ে খুঁজুন...">
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Year</th><th>কার্যকর</th><th>Rate</th><th>অবস্থা</th><th></th></tr></thead>
+            <tbody>
+              <tr *ngFor="let s of filteredList" [class.sel]="s.id === editingId">
+                <td><b>{{s.assessmentYear}}</b></td>
+                <td>{{s.validFrom | date:'dd MMM yyyy'}} → {{s.validTo ? (s.validTo | date:'dd MMM yyyy') : 'চলমান'}}</td>
+                <td>{{s.landValuePercent}}% · ১/{{s.occupiedMaintenanceDivisor}} · ১/{{s.occupiedDeductionBDivisor}}</td>
+                <td><span class="status" [class.off]="!s.isActive">{{s.isActive ? 'চলছে' : 'বন্ধ'}}</span></td>
+                <td class="acts">
+                  <button class="btn-mini" (click)="editItem(s)" title="Edit">✏️ Edit</button>
+                  <button class="btn-mini" (click)="copyItem(s)" title="নতুন বছরের জন্য Copy">📋 Copy</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted" *ngIf="!filteredList.length">কোনো Settings পাওয়া যায়নি — Form ভরে Save করুন</p>
+      </section>
+    </main>
+
+    <!-- ================= RIGHT: Live calculator ================= -->
+    <aside>
+      <div class="calc">
+        <div class="calc-h">
+          <h3>🧮 Live হিসাব</h3>
+          <button class="link" (click)="showSample = !showSample">{{showSample ? 'Sample লুকান' : 'Sample বদলান'}}</button>
+        </div>
+
+        <div class="sample" *ngIf="showSample">
+          <label>মাসিক ভাড়া<input type="number" [(ngModel)]="sample.monthlyRent" [ngModelOptions]="{standalone:true}"></label>
+          <label>সম্ভাব্য বাৎসরিক ভাড়া<input type="number" [(ngModel)]="sample.probableAnnualRent" [ngModelOptions]="{standalone:true}"></label>
+          <label>ইমারত মূল্য<input type="number" [(ngModel)]="sample.buildingValue" [ngModelOptions]="{standalone:true}"></label>
+          <label>ভূমি উন্নয়ন কর<input type="number" [(ngModel)]="sample.landTax" [ngModelOptions]="{standalone:true}"></label>
+          <label class="full">বাৎসরিক বন্ধকী সুদ<input type="number" [(ngModel)]="sample.mortgageInterest" [ngModelOptions]="{standalone:true}"></label>
+        </div>
+
+        <label class="switch sm">
+          <input type="checkbox" [(ngModel)]="sample.isCommercial" [ngModelOptions]="{standalone:true}">
+          <span class="track"><span class="thumb"></span></span>
+          <span class="sw-text">বাণিজ্যিক ইমারত</span>
+        </label>
+
+        <!-- (ক) -->
+        <div class="res blue">
+          <div class="res-t"><span>(ক) সম্পূর্ণ ভাড়া</span><b>৳ {{calcRented.final | number:'1.0-0'}}</b></div>
+          <div class="row"><span>মোট ভাড়া</span><em>{{calcRented.gross | number:'1.0-0'}}</em></div>
+          <div class="row neg"><span>রক্ষণাবেক্ষণ</span><em>− {{calcRented.maint | number:'1.0-0'}}</em></div>
+          <div class="row neg"><span>বন্ধকী সুদ</span><em>− {{calcRented.mort | number:'1.0-0'}}</em></div>
+        </div>
+
+        <!-- (খ) -->
+        <div class="res orange">
+          <div class="res-t"><span>(খ) সম্পূর্ণ দখল</span><b>৳ {{calcOccupied.final | number:'1.0-0'}}</b></div>
+          <div class="row"><span>Base <small>(ছোটটা: {{calcOccupied.probable | number:'1.0-0'}} / {{calcOccupied.byValue | number:'1.0-0'}})</small></span><em>{{calcOccupied.base | number:'1.0-0'}}</em></div>
+          <div class="row neg"><span>(অ) রক্ষণাবেক্ষণ</span><em>− {{calcOccupied.a | number:'1.0-0'}}</em></div>
+          <div class="row neg"><span>(আ) ১/{{form.occupiedDeductionBDivisor}} বাদ</span><em>− {{calcOccupied.b | number:'1.0-0'}}</em></div>
+          <div class="row neg"><span>বন্ধকী সুদ</span><em>− {{calcOccupied.mort | number:'1.0-0'}}</em></div>
+        </div>
+
+        <!-- (গ) -->
+        <div class="res purple">
+          <div class="res-t"><span>(গ) আংশিক</span><b>৳ {{calcPartial.final | number:'1.0-0'}}</b></div>
+          <div class="slider">
+            <div class="s-top"><span>ভাড়া অংশ</span><b>{{sample.rentedAreaPercent}}%</b></div>
+            <input type="range" min="0" max="100" step="5" [(ngModel)]="sample.rentedAreaPercent" [ngModelOptions]="{standalone:true}">
+            <div class="bar"><i [style.width.%]="sample.rentedAreaPercent"></i></div>
+          </div>
+          <div class="row"><span>ভাড়া অংশ</span><em>{{calcPartial.rentedPart | number:'1.0-0'}}</em></div>
+          <div class="row"><span>দখল অংশ</span><em>{{calcPartial.occupiedPart | number:'1.0-0'}}</em></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===== Sticky save bar ===== -->
+  <footer class="savebar">
+    <div class="state">
+      <ng-container *ngIf="errors.length; else okState">
+        <span class="dot bad"></span><span class="txt bad">{{errors[0]}}<small *ngIf="errors.length > 1"> (+{{errors.length - 1}}টি)</small></span>
+      </ng-container>
+      <ng-template #okState>
+        <span class="dot ok"></span><span class="txt" [class.ok]="!msg">{{msg || 'সব ঠিক আছে — Save করতে পারেন'}}</span>
+      </ng-template>
+    </div>
+    <button class="btn primary" (click)="save()" [disabled]="saving || errors.length">
+      {{saving ? 'Save হচ্ছে...' : (editingId ? '✓ Update করুন' : '✓ Settings Save করুন')}}
+    </button>
+  </footer>
+</div>
+
+<style>
+/* ================= Theme (রঙ এক জায়গা থেকে বদলাবেন) ================= */
+:host{
+  --brand:#0e6b57; --brand-d:#0a4d3f; --brand-l:#e7f6f1;
+  --ink:#16251f; --mute:#6b7c75; --line:#e3ebe7; --bg:#f2f6f4; --card:#ffffff;
+  --blue:#3b6cf6;  --blue-l:#eef3ff;  --blue-b:#c9d8ff;
+  --amber:#e8890c; --amber-l:#fff6e8; --amber-b:#fcd9a0;
+  --violet:#7c5cf0;--violet-l:#f3f0ff;--violet-b:#d8cffc;
+  --red:#e0383e;   --red-l:#fff0f0;
+  --shadow:0 1px 2px rgba(16,40,32,.05),0 8px 24px rgba(16,40,32,.06);
+  display:block;background:var(--bg);
+}
+*{box-sizing:border-box}
+.page{max-width:1220px;margin:0 auto;padding:18px 16px 100px;font-family:'Hind Siliguri',system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* ================= Hero header ================= */
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
+  background:linear-gradient(120deg,var(--brand-d),var(--brand) 60%,#12957a);color:#fff;border-radius:18px;padding:20px 24px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.07)}
+.top h1{margin:0;font-size:25px;font-weight:700}
+.top p{margin:4px 0 0;color:rgba(255,255,255,.8);font-size:13.5px}
+.top .btn.ghost{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;position:relative;z-index:1}
+.top .btn.ghost:hover{background:#fff;color:var(--brand-d)}
+
+/* ================= Buttons ================= */
+.btn{border:0;border-radius:12px;padding:10px 18px;font-weight:700;cursor:pointer;font-family:inherit;font-size:14px;transition:all .18s}
+.btn.primary{background:linear-gradient(135deg,var(--brand),#12957a);color:#fff;padding:13px 30px;font-size:15px;box-shadow:0 6px 16px rgba(14,107,87,.3)}
+.btn.primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 22px rgba(14,107,87,.38)}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.btn.ghost:hover:not(:disabled){border-color:var(--brand);color:var(--brand)}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+
+/* ================= Summary strip ================= */
+.summary{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:14px 0;box-shadow:var(--shadow)}
+.pill.live{background:var(--brand-l);color:var(--brand);border-radius:99px;padding:7px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+.pill.live i{width:9px;height:9px;border-radius:50%;background:#22c55e;animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.6)}70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.chip{background:var(--bg);border-radius:10px;padding:6px 12px;border:1px solid var(--line)}
+.chip small{display:block;font-size:11px;color:var(--mute)}
+.chip b{font-size:14px;color:var(--brand-d)}
+
+/* ================= Layout ================= */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:20px;align-items:start}
+aside{position:sticky;top:12px}
+
+/* ================= Tabs ================= */
+.tabs{display:flex;gap:6px;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px;margin-bottom:16px;box-shadow:var(--shadow)}
+.tabs button{flex:1;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:9px;border:0;background:transparent;padding:11px 14px;border-radius:12px;font-family:inherit;font-weight:600;font-size:14px;color:var(--mute);cursor:pointer;transition:.18s}
+.tabs button:hover{background:var(--bg);color:var(--ink)}
+.tabs .num{width:24px;height:24px;border-radius:50%;background:#e8eeeb;display:grid;place-items:center;font-size:12px;font-weight:700}
+.tabs button.on{background:var(--brand);color:#fff;box-shadow:0 4px 12px rgba(14,107,87,.3)}
+.tabs button.on .num{background:#fff;color:var(--brand)}
+.tabs button.done .num{background:var(--brand-l);color:var(--brand)}
+
+/* ================= Cards ================= */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:var(--shadow);animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card.blue{background:linear-gradient(180deg,var(--blue-l),#fff 90px);border-color:var(--blue-b)}
+.card.orange{background:linear-gradient(180deg,var(--amber-l),#fff 90px);border-color:var(--amber-b)}
+.card.purple{background:linear-gradient(180deg,var(--violet-l),#fff 90px);border-color:var(--violet-b)}
+.card h2{margin:0 0 14px;font-size:19px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 small{color:var(--mute);font-weight:400;font-size:13px}
+.hint{color:var(--mute);font-size:13.5px;margin:0 0 12px}
+.law{color:var(--brand);font-size:12.5px;margin:10px 0 0;background:var(--brand-l);display:inline-block;padding:3px 10px;border-radius:8px}
+.divider{height:1px;background:var(--line);margin:20px 0}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+
+/* ================= Inputs ================= */
+.f{display:block;font-size:13px;font-weight:600;margin-bottom:14px}
+.f small{font-weight:400;color:var(--mute)}
+.f input,.f select,.search{width:100%;margin-top:6px;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;font-size:15px;font-family:inherit;background:#fff;color:var(--ink);transition:.15s}
+.f input:focus,.f select:focus,.search:focus,.sample input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 4px rgba(14,107,87,.12)}
+.lbl{font-size:13px;font-weight:600;margin-bottom:7px}
+
+/* stepper */
+.stepper{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:14px;background:#fff;overflow:hidden;max-width:270px;transition:.15s}
+.stepper:focus-within{border-color:var(--brand);box-shadow:0 0 0 4px rgba(14,107,87,.12)}
+.stepper button{width:46px;height:50px;border:0;background:var(--brand-l);font-size:22px;font-weight:700;color:var(--brand);cursor:pointer;transition:.15s}
+.stepper button:hover{background:var(--brand);color:#fff}
+.stepper input{flex:1;min-width:0;border:0;background:transparent;text-align:center;font-size:22px;font-weight:800;outline:none;font-family:inherit;color:var(--ink);-moz-appearance:textfield}
+.stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
+.stepper .unit{font-size:12px;font-weight:700;color:var(--mute);padding-right:4px;white-space:nowrap}
+.card.blue .stepper button{background:var(--blue-l);color:var(--blue)}.card.blue .stepper button:hover{background:var(--blue);color:#fff}
+.card.orange .stepper button{background:var(--amber-l);color:var(--amber)}.card.orange .stepper button:hover{background:var(--amber);color:#fff}
+
+/* segmented */
+.seg{display:flex;background:#eef1ef;border-radius:14px;padding:4px;gap:2px}
+.seg button{flex:1;border:0;background:transparent;padding:11px 6px;border-radius:11px;font-family:inherit;font-weight:700;font-size:13px;color:var(--mute);cursor:pointer;transition:.15s}
+.seg button.on{background:#fff;color:var(--amber);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+
+/* toggle */
+.switch{display:flex;gap:12px;align-items:flex-start;cursor:pointer;margin:6px 0}
+.switch input{display:none}
+.track{flex:none;width:46px;height:26px;border-radius:99px;background:#c8d2cd;position:relative;transition:.2s}
+.thumb{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.switch input:checked + .track{background:var(--brand)}
+.switch input:checked + .track .thumb{left:23px}
+.sw-text{font-size:14px;font-weight:600}
+.sw-text em{display:block;font-style:normal;font-weight:400;font-size:12px;color:var(--brand)}
+.switch.sm .track{width:40px;height:22px}.switch.sm .thumb{width:16px;height:16px}.switch.sm input:checked + .track .thumb{left:21px}
+
+/* steps (খ) */
+.step{background:#fff;border:1.5px dashed var(--amber-b);border-radius:14px;padding:16px;margin:14px 0}
+.step-h{font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.badge{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,var(--amber));color:#fff;display:grid;place-items:center;font-size:14px}
+
+/* flow (গ) */
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 16px}
+.flow-box{flex:1;min-width:120px;border-radius:14px;padding:14px;text-align:center;border:1.5px solid var(--line)}
+.flow-box small{display:block;color:var(--mute);font-size:12px}.flow-box b{font-size:16px}
+.flow-box.blue{background:var(--blue-l);border-color:var(--blue-b);color:var(--blue)}
+.flow-box.orange{background:var(--amber-l);border-color:var(--amber-b);color:var(--amber)}
+.flow-box.purple{background:var(--violet-l);border-color:var(--violet-b);color:var(--violet)}
+.flow-op{font-size:24px;font-weight:800;color:var(--mute)}
+
+/* lenders */
+.lenders{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lender{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:14px;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;transition:.15s;color:var(--ink)}
+.lender:hover{border-color:var(--brand)}
+.lender .tick{width:24px;height:24px;border-radius:8px;border:2px solid #c8d2cd;display:grid;place-items:center;color:#fff;font-size:14px;flex:none;transition:.15s}
+.lender.on{border-color:var(--brand);background:var(--brand-l)}
+.lender.on .tick{background:var(--brand);border-color:var(--brand)}
+
+.wiz{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.muted{color:var(--mute);font-size:13px}
+
+/* ================= Live calculator ================= */
+.calc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 12px 36px rgba(16,40,32,.1);max-height:calc(100vh - 24px);overflow-y:auto}
+.calc-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.calc-h h3{margin:0;font-size:18px}
+.link{background:var(--brand-l);border:0;color:var(--brand);font-weight:700;cursor:pointer;font-family:inherit;font-size:12.5px;padding:6px 12px;border-radius:99px}
+.link:hover{background:var(--brand);color:#fff}
+.sample{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--bg);padding:12px;border-radius:14px;margin-bottom:12px}
+.sample label{font-size:12px;font-weight:600;color:var(--mute)}
+.sample .full{grid-column:1/-1}
+.sample input{width:100%;margin-top:4px;padding:9px;border:1.5px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;background:#fff}
+
+.res{border-radius:14px;padding:14px;margin-top:12px;border:1.5px solid var(--line);border-left-width:5px}
+.res.blue{background:var(--blue-l);border-color:var(--blue-b);border-left-color:var(--blue)}
+.res.orange{background:var(--amber-l);border-color:var(--amber-b);border-left-color:var(--amber)}
+.res.purple{background:var(--violet-l);border-color:var(--violet-b);border-left-color:var(--violet)}
+.res-t{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.res-t span{font-weight:700;font-size:13.5px}
+.res-t b{font-size:25px;font-weight:800;letter-spacing:-.3px}
+.res.blue .res-t b{color:var(--blue)}.res.orange .res-t b{color:var(--amber)}.res.purple .res-t b{color:var(--violet)}
+.row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-top:1px dashed rgba(0,0,0,.1)}
+.row span small{color:var(--mute)}
+.row em{font-style:normal;font-weight:700}
+.row.neg em{color:var(--red)}
+.slider{margin:6px 0 10px}
+.s-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:2px}
+.slider input[type=range]{width:100%;accent-color:var(--violet)}
+.bar{height:7px;background:#e4dcff;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#9b82f7,var(--violet));transition:.25s}
+
+/* ================= History table ================= */
+.search{margin:0 0 14px}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{background:var(--bg);text-align:left;padding:11px;color:var(--mute);font-size:12px;font-weight:700}
+th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}
+td{padding:12px 11px;border-bottom:1px solid #eff3f1}
+tbody tr{transition:.15s}tbody tr:hover td{background:#fafcfb}
+tr.sel td{background:var(--brand-l)}
+.status{background:#d8f5e6;color:#0b7a45;padding:4px 12px;border-radius:99px;font-weight:700;font-size:12px}
+.status.off{background:#ececec;color:#777}
+.acts{white-space:nowrap}
+.btn-mini{background:#fff;border:1px solid var(--line);padding:7px 12px;border-radius:10px;cursor:pointer;font-weight:600;font-family:inherit;font-size:12.5px;margin-left:5px;transition:.15s}
+.btn-mini:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-l)}
+
+/* ================= Sticky save bar ================= */
+.savebar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(16,40,32,.07);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(16px,calc((100vw - 1220px)/2 + 16px));z-index:50}
+.state{display:flex;align-items:center;gap:10px;min-width:0;font-size:14px;font-weight:600}
+.dot{width:11px;height:11px;border-radius:50%;flex:none}
+.dot.ok{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.18)}
+.dot.bad{background:var(--red);box-shadow:0 0 0 4px rgba(224,56,62,.18)}
+.txt{overflow:hidden;text-overflow:ellipsis}
+.txt.bad{color:var(--red)}.txt.ok{color:var(--mute)}.txt small{opacity:.7}
+
+/* ================= Responsive ================= */
+@media(max-width:1000px){
+  .layout{grid-template-columns:1fr}
+  aside{position:static;order:-1}
+  .calc{max-height:none}
+}
+@media(max-width:640px){
+  .grid3,.lenders{grid-template-columns:1fr}
+  .stepper{max-width:none}
+  .top{padding:16px}.top h1{font-size:21px}
+  .btn.primary{padding:12px 18px}
+  .summary .chip{flex:1 1 42%}
+  .tabs button{padding:10px}
+}
+</style>
