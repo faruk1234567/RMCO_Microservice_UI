@@ -1,0 +1,41 @@
+<!-- ✅ Form-Ga / Form-Gha List — Holding এর আসল Field দিয়েই — Row দেখাবে -->
+<!-- Holding এ — citizenName নাই — তাই — holdingNo + addressText দিয়েই দেখাই -->
+
+<div style="padding:16px; font-family:Hind Siliguri, sans-serif;">
+  <h2 style="margin:0 0 12px 0;">
+    {{ type === 'ga' ? 'ফরম-গ — নোটিশ তালিকা' : 'ফরম-ঘ — রিটার্ন তালিকা' }}
+  </h2>
+
+  <input [(ngModel)]="search" placeholder="হোল্ডিং নং / ঠিকানা দিয়ে খুঁজুন..."
+    style="width:100%; padding:10px; margin-bottom:12px; border:1px solid #ccc; border-radius:6px;" />
+
+  <p *ngIf="loading">লোড হচ্ছে...</p>
+  <p *ngIf="!loading && filtered.length === 0">কোনো হোল্ডিং পাওয়া যায় নাই।</p>
+
+  <table *ngIf="!loading && filtered.length > 0"
+    style="width:100%; border-collapse:collapse; background:#fff;">
+    <thead>
+      <tr style="background:#0b5c3f; color:#fff;">
+        <th style="padding:10px; text-align:left;">হোল্ডিং নং</th>
+        <th style="padding:10px; text-align:left;">ঠিকানা</th>
+        <th style="padding:10px; text-align:left;">ওয়ার্ড</th>
+        <th style="padding:10px; text-align:left;">স্ট্যাটাস</th>
+        <th style="padding:10px; text-align:left;">কাজ</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let item of filtered" style="border-bottom:1px solid #eee;">
+        <td style="padding:10px; font-weight:700;">{{ item.holdingNo }}</td>
+        <td style="padding:10px;">{{ item.addressText || '-' }}</td>
+        <td style="padding:10px;">{{ item.wardNodeId || '-' }}</td>
+        <td style="padding:10px;">{{ item.status || '-' }}</td>
+        <td style="padding:10px;">
+          <button (click)="open(item)"
+            style="padding:6px 14px; background:#0b5c3f; color:#fff; border:none; border-radius:6px; cursor:pointer;">
+            {{ type === 'ga' ? 'ফরম-গ খুলুন' : 'ফরম-ঘ খুলুন' }}
+          </button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>

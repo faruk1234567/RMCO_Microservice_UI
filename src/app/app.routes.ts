@@ -200,6 +200,31 @@ export const routes: Routes = [
     .then(m => m.ValuationSettingsComponent),
   data: { permission: 'holding.valuationsettings.view' }
 },
+// ---------- ✅ ফরম-গ / ফরম-ঘ — List + Detail ----------
+{
+  path: 'form-ga-list',
+  loadComponent: () => import('./features/notice/form-list.component')
+    .then(m => m.FormListComponent),
+  data: { permission: 'holding.formga.view' }
+},
+{
+  path: 'form-gha-list',
+  loadComponent: () => import('./features/notice/form-list.component')
+    .then(m => m.FormListComponent),
+  data: { permission: 'holding.formgha.view' }
+},
+{
+  path: 'form-ga/:citizenId',
+  loadComponent: () => import('./features/notice/form-ga.component')
+    .then(m => m.FormGaComponent),
+  data: { permission: 'holding.formga.view' }
+},
+{
+  path: 'form-gha/:citizenId',
+  loadComponent: () => import('./features/notice/form-gha.component')
+    .then(m => m.FormGhaComponent),
+  data: { permission: 'holding.formgha.view' }
+},
 
       { path: 'audit', loadComponent: () => import('./features/audit/audit-list.component').then(m => m.AuditListComponent) },
     ],

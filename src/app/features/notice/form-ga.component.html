@@ -1,0 +1,39 @@
+<div class="page">
+  <div *ngIf="loading" class="loading">লোড হচ্ছে...</div>
+  <div *ngIf="error" class="error">{{error}}</div>
+
+  <div *ngIf="!loading && !error" class="form-paper">
+    <div class="no-print top-bar">
+      <label>Assessment Year: <input [(ngModel)]="assessmentYear" style="width:90px"></label>
+      <label>Entry Mode:
+        <select [(ngModel)]="entryMode" (change)="load()">
+          <option value="ONLINE">ONLINE — Citizen নিজে</option>
+          <option value="OFFLINE">OFFLINE — পৌরসভার লোক বাসায় গিয়ে</option>
+        </select>
+      </label>
+      <button (click)="load()">Reload</button>
+    </div>
+
+    <h2 class="center">ফরম-গ</h2>
+    <p class="center small">[বিধি ১৮(৩) দ্রষ্টব্য] ইমারত বা ভূমির ভাড়া বা বার্ষিক মূল্যের সঠিক বিবরণী উপস্থাপনের জন্য নোটিশ</p>
+
+    <div class="row"><span>স্মারক নং:</span><b>{{ga.smarakNo}}</b><span class="ml">তারিখ:</span><b>{{ga.tarikh}}</b></div>
+    <div class="row"><span>প্রাপক:</span><b>{{ga.citizenNameBn}}</b></div>
+    <div class="row"><span>পিতা/স্বামীর নাম:</span><b>{{ga.fatherNameBn}}</b></div>
+    <div class="row"><span>ঠিকানা:</span><b>{{ga.addressBn}}</b></div>
+    <div class="row"><span>ওয়ার্ড:</span><b>{{ga.wardNo}}</b><span class="ml">মহল্লা:</span><b>{{ga.moholla}}</b></div>
+    <div class="row"><span>Holding No:</span><b>{{ga.holdingNo}}</b><span class="ml">WhatsApp:</span><b>{{ga.mobile}}</b></div>
+
+    <p class="body">{{ga.body}}</p>
+
+    <div class="sign">
+      <p>মেয়র / ক্ষমতাপ্রাপ্ত কর্মকর্তা<br>বিরামপুর পৌরসভা।</p>
+    </div>
+
+    <div class="no-print actions">
+      <button (click)="print()" class="btn-primary">Print</button>
+      <button (click)="whatsapp()" class="btn-green">WhatsApp এ পাঠান</button>
+    </div>
+    <p class="note no-print">Source: identity-service (Citizen) + Htax (Holding) — নতুন Table না।</p>
+  </div>
+</div>

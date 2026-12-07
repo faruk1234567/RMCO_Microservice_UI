@@ -1,0 +1,55 @@
+<div class="page">
+  <div *ngIf="loading" class="loading">লোড হচ্ছে...</div>
+  <div *ngIf="error" class="error">{{error}}</div>
+
+  <div *ngIf="!loading && !error" class="form-paper">
+    <div class="no-print top-bar">
+      <label>Assessment Year: <input [(ngModel)]="assessmentYear" style="width:90px"></label>
+      <button (click)="load()">Reload</button>
+    </div>
+
+    <h2 class="center">ফরম-ঘ</h2>
+    <p class="center small">[বিধি ১৮(৪) দ্রষ্টব্য] ইমারত বা ভূমির ভাড়া বা বার্ষিক মূল্যের বিবরণী</p>
+
+    <p>১। ওয়ার্ডের নাম: <input [(ngModel)]="gha.wardName"></p>
+    <p>২। মহল্লা/সড়ক/রাস্তার নাম: <input [(ngModel)]="gha.mohollaRoadName"></p>
+    <p>৩। বর্তমান হোল্ডিং নম্বর: <input [(ngModel)]="gha.currentHoldingNo"></p>
+    <p>৪। (ক) মালিকের নাম: <input [(ngModel)]="gha.malikNameBn"> পিতা/স্বামীর নাম: <input [(ngModel)]="gha.malikFatherNameBn"></p>
+    <p>(খ) দখলকারের নাম: <input [(ngModel)]="gha.dokholkarNameBn"> পিতা/স্বামীর নাম: <input [(ngModel)]="gha.dokholkarFatherNameBn"></p>
+
+    <p><b>৫। ইমারত ও ভূমি দ্বারা বেষ্টিত আয়তন:</b></p>
+    <p>(ক) ইমারত দ্বারা: (১) পাকা: <input [(ngModel)]="gha.pakaImarat" type="number"> (২) আধা পাকা: <input [(ngModel)]="gha.adhaPakaImarat" type="number"> (৩) কাঁচা: <input [(ngModel)]="gha.kachaImarat" type="number"> (৪) মোট: <input [(ngModel)]="gha.motImarat" type="number"></p>
+    <p>(খ) খালি ভূমি দ্বারা: (১) পুকুর/ডোবা <input [(ngModel)]="gha.khaliBhumiPukur"> (২) খাল <input [(ngModel)]="gha.khaliBhumiKhal"> (৩) বাগান <input [(ngModel)]="gha.khaliBhumiBagan"> (৪) কাঁচা পায়খানা <input [(ngModel)]="gha.khaliBhumiKachaPaykhana"> (৫) অন্যান্য <input [(ngModel)]="gha.khaliBhumiOnnanno"></p>
+
+    <p><b>৬। ইমারতের বর্ণনা</b> — তলা: <input [(ngModel)]="gha.floors" type="number"> কক্ষ: <input [(ngModel)]="gha.rooms" type="number"> বয়স: <input [(ngModel)]="gha.buildingAge" type="number"> বিবরণ: <input [(ngModel)]="gha.imaratBornona"></p>
+
+    <p>(রিটার্ণ প্রদানকারীর স্বাক্ষর) <input [(ngModel)]="gha.returnKariSignature"> তারিখ <input [(ngModel)]="gha.returnTarikh"></p>
+
+    <h3>(অফিস কর্তৃক পূরণ করিতে হইবে)</h3>
+    <p>৭। নতুন হোল্ডিং নম্বর: <input [(ngModel)]="gha.notunHoldingNo"></p>
+    <p>৮। কর্তৃক নির্ধারণকৃত বাৎসরিক মূল্যায়ন — বার্ষিক মূল্য: <b>{{gha.annualValue || '—'}}</b> — কর: <b>{{gha.taxAmount || '—'}}</b> — Status: {{gha.valuationStatus || '—'}}</p>
+
+    <table border="1" cellpadding="6" class="tbl">
+      <tr><th>বসবাসকারী</th><th>আবাসিক ইমারত</th><th>দোকান/গুদাম/শিল্প</th><th>খালি জায়গা</th><th>মোট</th></tr>
+      <tr><td>(ক) মালিক (নিজে)</td><td><input [(ngModel)]="gha.malikAbasik" type="number"></td><td><input [(ngModel)]="gha.malikDokan" type="number"></td><td><input [(ngModel)]="gha.malikKhali" type="number"></td><td><input [(ngModel)]="gha.malikMot" type="number"></td></tr>
+      <tr><td>(খ) দখলকার (ভাড়াটিয়া)</td><td><input [(ngModel)]="gha.dokholkarAbasik" type="number"></td><td><input [(ngModel)]="gha.dokholkarDokan" type="number"></td><td><input [(ngModel)]="gha.dokholkarKhali" type="number"></td><td><input [(ngModel)]="gha.dokholkarMot" type="number"></td></tr>
+      <tr><td>মোট</td><td><input [(ngModel)]="gha.motAbasik" type="number"></td><td><input [(ngModel)]="gha.motDokan" type="number"></td><td><input [(ngModel)]="gha.motKhali" type="number"></td><td><input [(ngModel)]="gha.motTotal" type="number"></td></tr>
+    </table>
+
+    <p>৯। কর নির্ধারকের মন্তব্য: <textarea [(ngModel)]="gha.nirdharokMontobbo" rows="3" style="width:100%"></textarea></p>
+
+    <p>Entry Mode:
+      <select [(ngModel)]="entryMode">
+        <option value="ONLINE">ONLINE — Citizen নিজে</option>
+        <option value="OFFLINE">OFFLINE — পৌরসভার লোক বাসায় গিয়ে</option>
+      </select>
+      Posting By: <input [(ngModel)]="gha.postedBy"> Posting Date: <input [(ngModel)]="gha.postedDate">
+    </p>
+
+    <div class="no-print actions">
+      <button (click)="save()" class="btn-primary">Save — Htax Holding Entry তে</button>
+      <button (click)="print()">Print</button>
+    </div>
+    <p class="msg no-print">{{msg}}</p>
+  </div>
+</div>
