@@ -5,125 +5,107 @@ import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
-  selector: 'app-holding-entry',
+  selector: 'app-holding-entry-page',
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './holding-entry.component.html'
 })
-export class HoldingEntryComponent implements OnInit {
+export class HoldingEntryPageComponent implements OnInit {
   @ViewChild('cameraVideo') cameraVideo!: ElementRef<HTMLVideoElement>;
   @ViewChild('cameraCanvas') cameraCanvas!: ElementRef<HTMLCanvasElement>;
-
   tab = 1; saving = false; holdingId: string | null = null;
-  hasCircle = false;
-  showCamera = false; cameraFor = ''; cameraIndex = -1; cameraStream: any = null;
-
+  hasCircle = false; showCamera = false; cameraFor = ''; cameraIndex = -1; cameraStream: any = null;
   wards: any[] = []; mohollas: any[] = []; roads: any[] = []; circles: any[] = [];
-  holdingTypes: any[] = []; holdingUses: any[] = []; taxpayerTypes: any[] = [];
-  assessmentTypes: any[] = [];
+  holdingTypes: any[] = []; holdingUses: any[] = []; taxpayerTypes: any[] = []; assessmentTypes: any[] = [];
   buildingKinds: any[] = []; constructionKinds: any[] = []; useKinds: any[] = [];
   occupancyTypes: any[] = []; ownershipKinds: any[] = []; lenderKinds: any[] = [];
-
+  floorFinishKinds: any[] = [];
+  taxSettings: any = { orgType: 'MUNICIPALITY', maintenanceRebateMonths: 2, ownerOccupiedRebatePercent: 25, marketValueCapPercent: 7.5, commercialLoanRebatePercent: 25, residentialLoanRebatePercent: 100, depreciationPercentPerYear: 1, depreciationMaxPercent: 30, flatRateVacantLand: 0, flatRateUnderConstruction: 0, vacancyMaxMonths: 12, flatRateUnion: 0 };
+  // ✅ আপনার Code - Citizen Field রাখা হলো (HTML-এ উপরের Search Box-টা শুধু Holding Search হবে)
   citizenQuery = ''; citizenResults: any[] = []; selectedCitizen: any = null;
-  form: any = { holdingNo: '', oldHoldingNo: '', circleNodeId: '', wardNodeId: '', mohollaId: '', roadNodeId: '', holdingType: '', holdingUse: '', taxpayerType: '', assessmentType: '', assessmentDate: '', addressText: '' };
-  owners: any[] = []; tenants: any[] = []; structures: any[] = [];
-  land: any = { totalKatha: null, totalShotok: null, totalSqft: null, vacantKatha: null, vacantShotok: null, vacantSqft: null, landDevelopmentTax: null, landPhoto: '' };
+  // ✅ নতুন - হোল্ডিং নম্বর দিয়ে খুঁজুন
+  holdingQuery = ''; holdingResults: any[] = []; selectedHolding: any = null; searching = false;
+  form: any = { holdingNo: '', oldHoldingNo: '', circleNodeId: '', wardNodeId: '', mohollaId: '', roadNodeId: '', roadProximity: 'MAIN_ROAD', holdingType: '', holdingUse: '', taxpayerType: '', assessmentType: '', assessmentDate: '', addressText: '', holdingNote: '', occupancyStatus: '', isExempted: 'NO', exemptedType: '', exemptedNote: '', flatRate: null, isMixedOccupancy: 'NO', mixedOwnerArea: null, mixedRentedArea: null, mixedNote: '' };
+  owners: any[] = []; tenants: any[] = [];
+  buildings: any[] = [];
+  get structures(): any[] { const out: any[] = []; this.buildings.forEach((b: any, bi: number) => (b.floors || []).forEach((f: any) => out.push({ ...f, buildingName: b.buildingName, buildingKind: b.buildingKind, constructionKind: f.constructionKind || b.constructionKind, ageYears: b.ageYears, marketValue: b.marketValue }))); return out; }
+  land: any = { totalKatha: null, totalShotok: null, totalSqft: null, vacantKatha: null, vacantShotok: null, vacantSqft: null, landDevelopmentTax: null, landNote: '', landPhoto: '', hasHouse: false, hasVacant: false, hasPond: false };
   mortgages: any[] = [];
-  ownerResults: any[] = []; ownerSearchIndex = -1; ownerSearchKind = 'MALIK';
-  uploadedPhotos: any[] = [];
-
+  landParcels: any[] = [{ parcelName: 'ভিটা / বসত জমি', parcelType: 'VITA', katha: null, shotok: null, sqft: null, note: '' }, { parcelName: 'পুকুর', parcelType: 'POND', katha: null, shotok: null, sqft: null, note: 'পিছনে পুকুর' }];
+  addLandParcel() { this.landParcels.push({ parcelName: '', parcelType: 'VACANT', katha: null, shotok: null, sqft: null, note: '' }); }
+  removeLandParcel(i: number) { this.landParcels.splice(i, 1); }
+  calcParcel(p: any) { const k = Number(p.katha) || 0; const s = Number(p.shotok) || 0; p.sqft = Math.round(k * 720 + s * 435.6) || null; this.calcLand(); }
+  ownerResults: any[] = []; ownerSearchIndex = -1; ownerSearchKind = 'MALIK'; uploadedPhotos: any[] = [];
   constructor(private http: HttpClient, private auth: AuthService) {}
-  ngOnInit() { this.loadMasters(); this.addStructure(); }
-
+  ngOnInit() { this.loadMasters(); this.loadTaxSettings(); this.addBuilding(); }
+  loadTaxSettings() { this.http.get<any>('/htax-assessment-service/settings/valuation-config').subscribe({ next: (res) => { if (res) this.taxSettings = { ...this.taxSettings, ...res }; }, error: () => {} }); }
   loadMasters() {
-    const base = `/htax-assessment-service/holdings/masters`;
-    this.http.get<any[]>(`${base}/wards`).subscribe({ next: r => this.wards = this.toArray(r), error: () => {} });
-    this.http.get<any[]>(`${base}/circles`).subscribe({ next: r => { this.circles = this.toArray(r); this.hasCircle = this.circles.length > 0; }, error: () => {} });
-    this.http.get<any[]>(`${base}/holding-types`).subscribe({ next: r => this.holdingTypes = this.toArray(r), error: () => {} });
-    this.http.get<any[]>(`${base}/holding-uses`).subscribe({ next: r => this.holdingUses = this.toArray(r), error: () => {} });
-    this.http.get<any[]>(`${base}/taxpayer-types`).subscribe({ next: r => this.taxpayerTypes = this.toArray(r), error: () => {} });
-    this.http.get<any[]>(`${base}/assessment-types`).subscribe({ next: r => this.assessmentTypes = this.toArray(r), error: () => {} });
-    this.http.get<any[]>(`${base}/building-kinds`).subscribe({ next: r => this.buildingKinds = this.toArray(r), error: () => {} });
-    this.http.get<any[]>(`${base}/construction-kinds`).subscribe({ next: r => this.constructionKinds = this.toArray(r), error: () => {} });
-    this.http.get<any[]>(`${base}/use-kinds`).subscribe({ next: r => this.useKinds = this.toArray(r), error: () => {} });
-    this.http.get<any[]>(`${base}/occupancy-types`).subscribe({ next: r => this.occupancyTypes = this.toArray(r), error: () => {} });
-    this.http.get<any[]>(`${base}/master?category=OWNERSHIP_KIND`).subscribe({ next: r => this.ownershipKinds = this.toArray(r), error: () => {} });
-    this.http.get<any[]>(`${base}/master?category=LENDER_KIND`).subscribe({ next: r => this.lenderKinds = this.toArray(r), error: () => {} });
+    const base = '/htax-assessment-service/holdings/masters';
+    this.http.get<any[]>(base + '/wards').subscribe({ next: r => this.wards = this.toArray(r), error: () => {} });
+    this.http.get<any[]>(base + '/circles').subscribe({ next: r => { this.circles = this.toArray(r); this.hasCircle = this.circles.length > 0; }, error: () => {} });
+    this.http.get<any[]>(base + '/holding-types').subscribe({ next: r => this.holdingTypes = this.toArray(r), error: () => {} });
+    this.http.get<any[]>(base + '/holding-uses').subscribe({ next: r => this.holdingUses = this.toArray(r), error: () => {} });
+    this.http.get<any[]>(base + '/taxpayer-types').subscribe({ next: r => this.taxpayerTypes = this.toArray(r), error: () => {} });
+    this.http.get<any[]>(base + '/assessment-types').subscribe({ next: r => this.assessmentTypes = this.toArray(r), error: () => {} });
+    this.http.get<any[]>(base + '/building-kinds').subscribe({ next: r => this.buildingKinds = this.toArray(r), error: () => {} });
+    this.http.get<any[]>(base + '/construction-kinds').subscribe({ next: r => this.constructionKinds = this.toArray(r), error: () => {} });
+    this.http.get<any[]>(base + '/use-kinds').subscribe({ next: r => this.useKinds = this.toArray(r), error: () => {} });
+    this.http.get<any[]>(base + '/occupancy-types').subscribe({ next: r => this.occupancyTypes = this.toArray(r), error: () => {} });
+    this.http.get<any[]>(base + '/master?category=OWNERSHIP_KIND').subscribe({ next: r => this.ownershipKinds = this.toArray(r), error: () => {} });
+    this.http.get<any[]>(base + '/master?category=LENDER_KIND').subscribe({ next: r => this.lenderKinds = this.toArray(r), error: () => {} });
+    this.http.get<any[]>(base + '/master?category=FLOOR_FINISH').subscribe({ next: r => { this.floorFinishKinds = this.toArray(r); if (!this.floorFinishKinds.length) this.floorFinishKinds = [{code:'TILES',nameBn:'টাইলস করা'},{code:'MOSAIC',nameBn:'মোজাইক'},{code:'PLASTER',nameBn:'প্লাস্টার'},{code:'RAW',nameBn:'কাঁচা / টিন'}]; }, error: () => { this.floorFinishKinds = [{code:'TILES',nameBn:'টাইলস করা'},{code:'MOSAIC',nameBn:'মোজাইক'},{code:'PLASTER',nameBn:'প্লাস্টার'},{code:'RAW',nameBn:'কাঁচা / টিন'}]; } });
   }
-
-  toArray(r: any): any[] {
-    let arr: any[] = [];
-    if (Array.isArray(r)) arr = r;
-    else if (r?.data && Array.isArray(r.data)) arr = r.data;
-    else if (r?.content && Array.isArray(r.content)) arr = r.content;
-    else return [];
-    return arr.map((x: any) => ({ ...x, name: x.name || x.nameBn || x.nameEn || x.code || '' }));
-  }
-
-  onCircleChange() { this.form.mohollaId = ''; this.form.roadNodeId = ''; this.mohollas = []; this.roads = []; if (!this.form.circleNodeId) { this.onWardChange(); return; } this.http.get<any[]>(`/htax-assessment-service/holdings/masters/mohollas?circleId=${this.form.circleNodeId}`).subscribe({ next: r => this.mohollas = this.toArray(r), error: () => {} }); }
-  onWardChange() { this.form.mohollaId = ''; this.form.roadNodeId = ''; this.mohollas = []; this.roads = []; if (!this.form.wardNodeId) return; const q = this.form.circleNodeId ? `mohollas?circleId=${this.form.circleNodeId}` : `mohollas?wardId=${this.form.wardNodeId}`; this.http.get<any[]>(`/htax-assessment-service/holdings/masters/${q}`).subscribe({ next: r => this.mohollas = this.toArray(r), error: () => {} }); }
-  onMohollaChange() { this.form.roadNodeId = ''; this.roads = []; if (!this.form.mohollaId) return; this.http.get<any[]>(`/htax-assessment-service/holdings/masters/roads?mohollaId=${this.form.mohollaId}`).subscribe({ next: r => this.roads = this.toArray(r), error: () => {} }); }
-
-  searchCitizen() { if (this.citizenQuery.length < 3) return; this.http.get<any>(`/htax-assessment-service/holdings/citizens/search?q=${this.citizenQuery}`).subscribe({ next: r => this.citizenResults = this.toArray(r), error: () => {} }); }
+  toArray(r: any): any[] { let arr: any[] = []; if (Array.isArray(r)) arr = r; else if (r?.data && Array.isArray(r.data)) arr = r.data; else if (r?.content && Array.isArray(r.content)) arr = r.content; else return []; return arr.map((x: any) => ({ ...x, name: x.name || x.nameBn || x.nameEn || x.code || '' })); }
+  onCircleChange() { this.form.mohollaId = ''; this.form.roadNodeId = ''; this.mohollas = []; this.roads = []; if (!this.form.circleNodeId) { this.onWardChange(); return; } this.http.get<any[]>('/htax-assessment-service/holdings/masters/mohollas?circleId=' + this.form.circleNodeId).subscribe({ next: r => this.mohollas = this.toArray(r), error: () => {} }); }
+  onWardChange() { this.form.mohollaId = ''; this.form.roadNodeId = ''; this.mohollas = []; this.roads = []; if (!this.form.wardNodeId) return; const q = this.form.circleNodeId ? 'mohollas?circleId=' + this.form.circleNodeId : 'mohollas?wardId=' + this.form.wardNodeId; this.http.get<any[]>('/htax-assessment-service/holdings/masters/' + q).subscribe({ next: r => this.mohollas = this.toArray(r), error: () => {} }); this.recalculateAll(); }
+  onMohollaChange() { this.form.roadNodeId = ''; this.roads = []; if (!this.form.mohollaId) return; this.http.get<any[]>('/htax-assessment-service/holdings/masters/roads?mohollaId=' + this.form.mohollaId).subscribe({ next: r => this.roads = this.toArray(r), error: () => {} }); }
+  searchCitizen() { if (this.citizenQuery.length < 3) return; this.http.get<any>('/htax-assessment-service/holdings/citizens/search?q=' + this.citizenQuery).subscribe({ next: r => this.citizenResults = this.toArray(r), error: () => {} }); }
   selectCitizen(c: any) { this.selectedCitizen = c; this.citizenResults = []; }
-
-  addOwner(kind = 'MALIK') {
-    const today = new Date().toISOString().slice(0, 10);
-    const row: any = { userId: '', query: '', displayName: '', ownershipKind: kind, sharePercent: null, isPrimary: false, shareNote: '', validFrom: today, validTo: null, photo: '' };
-    if (kind === 'VARATIA') this.tenants.push(row); else this.owners.push(row);
-  }
+  // ===== হোল্ডিং নম্বর দিয়ে খুঁজুন =====
+  searchHolding() { const q = (this.holdingQuery || '').trim(); if (q.length < 2) { this.holdingResults = []; return; } this.searching = true; this.http.get<any>('/htax-assessment-service/holdings/search?q=' + encodeURIComponent(q)).subscribe({ next: r => { this.holdingResults = this.toArray(r); this.searching = false; }, error: () => { this.http.get<any>('/htax-assessment-service/holdings?holdingNo=' + encodeURIComponent(q)).subscribe({ next: r2 => { this.holdingResults = this.toArray(r2); this.searching = false; }, error: () => { this.holdingResults = []; this.searching = false; } }); } }); }
+  selectHolding(h: any) { this.selectedHolding = h; this.holdingResults = []; this.holdingQuery = h.holdingNo || h.holding_no || ''; this.form.holdingNo = h.holdingNo || h.holding_no || this.form.holdingNo; this.form.oldHoldingNo = h.oldHoldingNo || h.old_holding_no || this.form.oldHoldingNo; this.form.wardNodeId = h.wardNodeId || h.ward_id || this.form.wardNodeId; this.form.mohollaId = h.mohollaId || h.moholla_id || this.form.mohollaId; this.form.roadNodeId = h.roadNodeId || h.road_id || this.form.roadNodeId; this.form.addressText = h.addressText || h.address || this.form.addressText; this.form.holdingType = h.holdingType || this.form.holdingType; this.form.holdingUse = h.holdingUse || this.form.holdingUse; this.form.assessmentDate = h.assessmentDate || this.form.assessmentDate; if (this.form.wardNodeId) this.onWardChange(); }
+  clearHoldingSearch() { this.holdingQuery = ''; this.holdingResults = []; this.selectedHolding = null; }
+  addOwner(kind = 'MALIK') { const today = new Date().toISOString().slice(0, 10); const row: any = { userId: '', query: '', displayName: '', ownershipKind: kind, sharePercent: null, isPrimary: false, shareNote: '', validFrom: today, validTo: null, photo: '' }; if (kind === 'VARATIA') this.tenants.push(row); else this.owners.push(row); }
   removeOwner(i: number, kind = 'MALIK') { if (kind === 'VARATIA') this.tenants.splice(i, 1); else this.owners.splice(i, 1); }
-  searchOwnerCitizen(i: number, kind = 'MALIK') { const list = kind === 'VARATIA' ? this.tenants : this.owners; const q = list[i]?.query; if (!q || q.length < 3) return; this.ownerSearchIndex = i; this.ownerSearchKind = kind; this.http.get<any>(`/htax-assessment-service/holdings/citizens/search?q=${q}`).subscribe({ next: r => this.ownerResults = this.toArray(r), error: () => {} }); }
+  searchOwnerCitizen(i: number, kind = 'MALIK') { const list = kind === 'VARATIA' ? this.tenants : this.owners; const q = list[i]?.query; if (!q || q.length < 3) return; this.ownerSearchIndex = i; this.ownerSearchKind = kind; this.http.get<any>('/htax-assessment-service/holdings/citizens/search?q=' + q).subscribe({ next: r => this.ownerResults = this.toArray(r), error: () => {} }); }
   selectOwnerCitizen(c: any, i: number, kind = 'MALIK') { const list = kind === 'VARATIA' ? this.tenants : this.owners; list[i].userId = c.id || c.userId || c.citizenId || c.user_id || ''; list[i].displayName = (c.fullName || c.nameBn || c.name || '') + ' — ' + (c.mobile || c.phone || ''); this.ownerResults = []; this.ownerSearchIndex = -1; }
+  addBuilding() { const n = this.buildings.length + 1; const b: any = { buildingName: 'ভবন ' + n, buildingKind: '', constructionKind: '', ageYears: null, marketValue: null, photo: '', buildingNote: '', floors: [] }; this.buildings.push(b); this.addFloor(b); return b; }
+  removeBuilding(i: number) { this.buildings.splice(i, 1); this.recalculateAll(); }
+  addFloor(b: any) { const n = b.floors.length; const floorNames = ['গ্রাউন্ড ফ্লোর','১ম ফ্লোর','২য় ফ্লোর','৩য় ফ্লোর','৪র্থ ফ্লোর','৫ম ফ্লোর','৬ষ্ঠ ফ্লোর','৭ম ফ্লোর']; const f: any = { floorNo: n, floorName: floorNames[n] || (n + ' তম ফ্লোর'), floorFinish: '', floorNote: '', useKind: '', occupancyType: '', calcMethod: 'AREA_BASED', lengthFt: null, widthFt: null, totalFloorArea: null, costPerSqft: null, totalConstructionCost: null, ratePerSqft: 0, monthlyRent: null, standardMonthlyRent: 0, vacancyMonths: 0, vacantArea: null, probableAnnualRent: 0, estimatedNav: 0, ownerPartArea: null, occupierPartArea: null, linkedFloorIndex: null, linkedNote: '', photo: '', units: [], expanded: true }; b.floors.push(f); this.addUnit(f); return f; }
+  addUnit(f: any, preset: string = '') { const n = f.units ? f.units.length : 0; const u: any = { unitName: preset || ('ইউনিট ' + (n + 1)), unitType: preset === 'PARKING' ? 'PARKING' : preset === 'OFFICE' ? 'OFFICE' : preset === 'GARAGE' ? 'GARAGE' : 'FLAT', lengthFt: null, widthFt: null, heightFt: null, totalArea: null, floorFinish: '', bathroomFinish: '', useKind: '', occupancyType: '', calcMethod: 'AREA_BASED', ratePerSqft: 0, monthlyRent: null, standardMonthlyRent: 0, vacancyMonths: 0, vacantArea: null, isVacant: false, vacantNote: '', probableAnnualRent: 0, estimatedNav: 0, ownerPartArea: null, occupierPartArea: null, linkedUnitIndex: null, linkedNote: '', unitNote: '', photo: '', hasTiles: false, hasBathroomTiles: false, hasRent: false, hasVacancy: false, hasOwnerPart: false, hasParkingType: false }; if (!f.units) f.units = []; f.units.push(u); return u; }
+  removeUnit(f: any, ui: number) { f.units.splice(ui, 1); this.recalculateAll(); }
+  addUnitPreset(f: any, preset: string) { const map: any = { 'PARKING': 'পার্কিং', 'OFFICE': 'অফিস (বেসরকারি)', 'GARAGE': 'গ্যারেজ', 'FLAT': 'ফ্ল্যাট / ইউনিট' }; const u = this.addUnit(f, map[preset] || ''); u.unitType = preset; return u; }
+  getFloorNav(f: any): number { return (f.units || []).reduce((s: number, u: any) => s + (Number(u.estimatedNav) || 0), 0); }
+  getFloorArea(f: any): number { return (f.units || []).reduce((s: number, u: any) => s + (Number(u.totalArea) || 0), 0); }
+  getFloorVacantArea(f: any): number { return (f.units || []).reduce((s: number, u: any) => s + (Number(u.vacantArea) || 0) + (u.isVacant ? (Number(u.totalArea) || 0) : 0), 0); }
+  removeFloor(b: any, fi: number) { b.floors.splice(fi, 1); b.floors.forEach((f: any, idx: number) => f.floorNo = idx); this.recalculateAll(); }
+  addStructure() { this.addBuilding(); }
+  removeStructure(i: number) { this.removeBuilding(i); }
+  recalculateAllStructures() { if (this.form?.isExempted === 'YES') { /* ছাড়প্রাপ্ত: NAV ও ট্যাক্স ০ - Settings থেকে আসবে, এখানে হিসাব বন্ধ */ } this.recalculateAll(); }
+  calcStructureValuation(s: any) { this.calcFloorValuation(s); }
+  fetchStandardRate(f: any, b?: any) { if (!f.constructionKind && !b?.constructionKind) { this.calcFloorValuation(f, b); return; } const constructionKind = f.constructionKind || b?.constructionKind || ''; const params = 'wardId=' + (this.form.wardNodeId || '') + '&roadProximity=' + this.form.roadProximity + '&constructionKind=' + constructionKind + '&useKind=' + (f.useKind || ''); this.http.get<any>('/htax-assessment-service/settings/rate-chart?' + params).subscribe({ next: (res) => { f.ratePerSqft = res?.ratePerSqft || 0; this.calcFloorValuation(f, b); }, error: () => { this.calcFloorValuation(f, b); } }); }
+  calcArea(f: any, b?: any) { const l = Number(f.lengthFt) || 0; const w = Number(f.widthFt) || 0; if (l && w) f.totalFloorArea = l * w; if (f.totalFloorArea && f.costPerSqft) f.totalConstructionCost = f.totalFloorArea * Number(f.costPerSqft); this.calcFloorValuation(f, b); }
+  private computeSingleUnitNav(s: any, grossAnnualRent: number, isSelfOccupied: boolean, areaRatio: number): number { let baseValue = grossAnnualRent; if (isSelfOccupied && this.taxSettings.orgType === 'MUNICIPALITY' && Number(s.marketValue) > 0) { const capValue = (Number(s.marketValue) * areaRatio) * (Number(this.taxSettings.marketValueCapPercent || 7.5) / 100); if (capValue > 0 && capValue < baseValue) baseValue = capValue; } const maintMonths = Number(this.taxSettings.maintenanceRebateMonths || 2); const afterMaint = baseValue * ((12 - maintMonths) / 12); let afterRebate = afterMaint; if (isSelfOccupied) { const rebatePct = Number(this.taxSettings.ownerOccupiedRebatePercent || 25); afterRebate = afterMaint - (afterMaint * (rebatePct / 100)); const age = Number(s.ageYears) || 0; const depPerYear = Number(this.taxSettings.depreciationPercentPerYear || 0); const depMax = Number(this.taxSettings.depreciationMaxPercent || 0); if (age > 0 && depPerYear > 0) { let depPct = age * depPerYear; if (depMax > 0 && depPct > depMax) depPct = depMax; afterRebate = afterRebate - (afterRebate * (depPct / 100)); } } const totalAnnualInterest = this.mortgages.reduce((sum, m) => { const interest = Number(m.annualInterest) || 0; const pct = m.isCommercial ? (Number(this.taxSettings.commercialLoanRebatePercent || 25) / 100) : (Number(this.taxSettings.residentialLoanRebatePercent || 100) / 100); return sum + (interest * pct); }, 0); const nav = afterRebate - (totalAnnualInterest * areaRatio); return nav > 0 ? nav : 0; }
+  calcUnitValuation(u: any, f: any, b?: any) { if (u.lengthFt && u.widthFt) u.totalArea = Number(u.lengthFt) * Number(u.widthFt); const area = Number(u.totalArea) || 0; const useObj: any = this.useKinds.find((x: any) => x.code === u.useKind || x.id === u.useKind || x.name === u.useKind); const useObj2: any = this.holdingUses.find((x: any) => x.code === u.useKind || x.id === u.useKind || x.name === u.useKind); const isExempted = !!(useObj?.isExempted || useObj?.exempted || useObj?.isExempt || useObj2?.isExempted || useObj2?.exempted || useObj2?.isExempt); if (isExempted || u.unitType === 'PARKING') { u.standardMonthlyRent = 0; u.probableAnnualRent = 0; u.estimatedNav = 0; return; } const structObj: any = this.constructionKinds.find((c: any) => c.code === (f.constructionKind || b?.constructionKind) || c.id === (f.constructionKind || b?.constructionKind)); const calcMode = structObj ? (structObj.calculationMode || structObj.calcMethod || 'AREA_BASED') : (u.calcMethod || 'AREA_BASED'); if (calcMode === 'FLAT' || calcMode === 'FLAT_RATE') { const flat = Number(this.taxSettings.flatRateUnderConstruction || 0); u.standardMonthlyRent = 0; u.probableAnnualRent = flat; u.estimatedNav = flat; return; } const rate = Number(u.ratePerSqft) || Number(f.ratePerSqft) || 0; u.standardMonthlyRent = Math.round(area * rate); const declared = Number(u.monthlyRent) || 0; const effMonthly = declared > u.standardMonthlyRent ? declared : (u.standardMonthlyRent || declared); const vacancyMax = Number(this.taxSettings.vacancyMaxMonths || 12); const vacancy = u.isVacant ? 12 : Math.min(Math.max(Number(u.vacancyMonths) || 0, 0), vacancyMax); const vacantArea = u.isVacant ? area : Math.min(Number(u.vacantArea) || 0, area); const ratio = area > 0 ? (area - vacantArea) / area : 1; u.probableAnnualRent = Math.round(effMonthly * (12 - vacancy) * ratio); const isMixed = u.occupancyType === 'MIXED' || u.occupancyType === 'PARTIAL' || u.occupancyType === 'PARTIAL_RENTED'; if (isMixed && area > 0) { const oA = Number(u.ownerPartArea) || 0; const tA = Number(u.occupierPartArea) || 0; const rented = this.computeSingleUnitNav(u, u.probableAnnualRent * (tA / area), false, tA / area); const owner = this.computeSingleUnitNav(u, u.probableAnnualRent * (oA / area), true, oA / area); u.estimatedNav = Math.round(rented + owner); } else { const isSelf = u.occupancyType === 'SELF_OCCUPIED' || u.occupancyType === 'OWNER' || u.occupancyType === 'SELF'; u.estimatedNav = Math.round(this.computeSingleUnitNav(u, u.probableAnnualRent, isSelf, 1)); } f.estimatedNav = this.getFloorNav(f); }
+  calcFloorValuation(f: any, b?: any) { (f.units || []).forEach((u: any) => this.calcUnitValuation(u, f, b)); f.estimatedNav = this.getFloorNav(f); }
+  calcUnitArea(u: any, f: any, b?: any) { const l = Number(u.lengthFt) || 0; const w = Number(u.widthFt) || 0; if (l && w) u.totalArea = l * w; this.calcUnitValuation(u, f, b); }
+  fetchUnitRate(u: any, f: any, b?: any) { const params = 'wardId=' + (this.form.wardNodeId || '') + '&roadProximity=' + this.form.roadProximity + '&constructionKind=' + (f.constructionKind || b?.constructionKind || '') + '&useKind=' + (u.useKind || ''); this.http.get<any>('/htax-assessment-service/settings/rate-chart?' + params).subscribe({ next: (res) => { u.ratePerSqft = res?.ratePerSqft || 0; this.calcUnitValuation(u, f, b); }, error: () => { this.calcUnitValuation(u, f, b); } }); }
+  onUnitTypeChange(u: any, f: any, b?: any) { if (u.unitType === 'PARKING') { u.hasTiles = false; u.hasBathroomTiles = false; u.occupancyType = 'RENTED'; } this.calcUnitValuation(u, f, b); }
+  onTickChange(u: any, f: any, b: any, field: string) { if (field === 'hasTiles' && !u.hasTiles) { u.floorFinish = ''; } if (field === 'hasBathroomTiles' && !u.hasBathroomTiles) { u.bathroomFinish = ''; } if (field === 'hasRent' && !u.hasRent) { u.monthlyRent = null; } if (field === 'hasVacancy' && !u.hasVacancy) { u.vacancyMonths = 0; u.vacantArea = null; u.vacantNote = ''; u.isVacant = false; } if (field === 'hasOwnerPart' && !u.hasOwnerPart) { u.ownerPartArea = null; u.occupierPartArea = null; } this.calcUnitValuation(u, f, b); }
+  recalculateAll() { this.buildings.forEach((b: any) => b.floors.forEach((f: any) => this.calcFloorValuation(f, b))); }
+  getBuildingNav(b: any): number { return (b.floors || []).reduce((s: number, f: any) => s + (Number(f.estimatedNav) || 0), 0); }
+  getBuildingArea(b: any): number { return (b.floors || []).reduce((s: number, f: any) => s + this.getFloorArea(f), 0); }
+  getBuildingVacantArea(b: any): number { return (b.floors || []).reduce((s: number, f: any) => s + this.getFloorVacantArea(f), 0); }
+  getTotalEstimatedNav(): number { return this.buildings.reduce((s, b) => s + this.getBuildingNav(b), 0); }
+  getTotalArea(): number { let t = 0; this.buildings.forEach((b: any) => b.floors.forEach((f: any) => t += this.getFloorArea(f))); return t; }
+  calcLand() { const kT = Number(this.land.totalKatha) || 0, sT = Number(this.land.totalShotok) || 0; this.land.totalSqft = Math.round(kT * 720 + sT * 435.6) || null; const kV = Number(this.land.vacantKatha) || 0, sV = Number(this.land.vacantShotok) || 0; this.land.vacantSqft = Math.round(kV * 720 + sV * 435.6) || null; }
+  addMortgage() { const today = new Date().toISOString().slice(0, 10); this.mortgages.push({ lenderKind: '', lenderName: '', loanAmount: null, annualInterest: null, interestRate: null, isCommercial: false, businessType: '', monthlyCommercialIncome: null, tradeLicenseNo: '', note: '', validFrom: today, validTo: null }); }
+  removeMortgage(i: number) { this.mortgages.splice(i, 1); this.recalculateAll(); }
+  calcInterest(m: any) { const loan = Number(m.loanAmount) || 0, annual = Number(m.annualInterest) || 0; if (loan && annual) m.interestRate = Math.round((annual / loan * 100) * 100) / 100; this.recalculateAll(); }
+  onCommercialToggle(m: any) { if (!m.isCommercial) { m.businessType = ''; m.monthlyCommercialIncome = null; m.tradeLicenseNo = ''; } this.recalculateAll(); }
+  private getCitizenId(): string { const c: any = this.selectedCitizen; if (c) { const v = c.id || c.userId || c.citizenId || c.user_id || c.citizen_id || c.appUserId; if (v) return String(v); } const ownerId = this.owners?.[0]?.userId; if (ownerId) return String(ownerId); return ''; }
 
-  addStructure() { this.structures.push({ buildingKind: '', constructionKind: '', useKind: '', occupancyType: '', occupantStatus: '', roomCount: null, staircase: '', currentCondition: '', verandaStatus: '', ageYears: null, bathroomCount: null, lengthFt: null, widthFt: null, floorCount: null, totalFloorArea: null, costPerSqft: null, totalConstructionCost: null, monthlyRent: null, probableAnnualRent: null, ownerPartArea: null, occupierPartArea: null, photo: '' }); }
-  removeStructure(i: number) { this.structures.splice(i, 1); }
-  calcArea(s: any) { const l = Number(s.lengthFt) || 0; const w = Number(s.widthFt) || 0; const f = Number(s.floorCount) || 1; if (l && w) s.totalFloorArea = l * w * f; if (s.totalFloorArea && s.costPerSqft) s.totalConstructionCost = s.totalFloorArea * Number(s.costPerSqft); }
-
-  calcLand() {
-    const kTotal = Number(this.land.totalKatha) || 0, sTotal = Number(this.land.totalShotok) || 0;
-    this.land.totalSqft = Math.round(kTotal * 720 + sTotal * 435.6) || null;
-    const kVac = Number(this.land.vacantKatha) || 0, sVac = Number(this.land.vacantShotok) || 0;
-    this.land.vacantSqft = Math.round(kVac * 720 + sVac * 435.6) || null;
-  }
-
-  addMortgage() { const today = new Date().toISOString().slice(0, 10); this.mortgages.push({ lenderKind: '', lenderName: '', loanAmount: null, annualInterest: null, interestRate: null, isCommercial: false, businessType: '', monthlyCommercialIncome: null, tradeLicenseNo: '', validFrom: today, validTo: null }); }
-  removeMortgage(i: number) { this.mortgages.splice(i, 1); }
-  calcInterest(m: any) { const loan = Number(m.loanAmount) || 0, annual = Number(m.annualInterest) || 0; if (loan && annual) m.interestRate = Math.round((annual / loan * 100) * 100) / 100; }
-  onCommercialToggle(m: any) { if (!m.isCommercial) { m.businessType = ''; m.monthlyCommercialIncome = null; m.tradeLicenseNo = ''; } }
-
-  private getCitizenId(): string {
-    const c: any = this.selectedCitizen;
-    if (c) {
-      const v = c.id || c.userId || c.citizenId || c.user_id || c.citizen_id || c.appUserId;
-      if (v) return String(v);
-    }
-    const ownerId = this.owners?.[0]?.userId;
-    if (ownerId) return String(ownerId);
-    return '';
-  }
-
-  private extractMunicipalityId(v: any): any {
-    if (v === null || v === undefined) return null;
-    if (typeof v === 'number') return v;
-    if (typeof v === 'string') {
-      const t = v.trim();
-      if (/^\d+$/.test(t)) return Number(t);
-      const m = t.match(/(\d+)/);
-      if (m) return Number(m[1]);
-      return t;
-    }
-    if (typeof v === 'object') {
-      if (v.id) return Number(v.id);
-      if (v.municipalityId) return this.extractMunicipalityId(v.municipalityId);
-      if (v.municipality_id) return this.extractMunicipalityId(v.municipality_id);
-      const keys = Object.keys(v);
-      for (const k of keys) { if (/^\d+$/.test(k)) return Number(k); }
-      for (const k of keys) { if (typeof v[k] === 'number') return v[k]; }
-    }
-    return v;
-  }
-
+  private extractMunicipalityId(v: any): any { if (v === null || v === undefined) return null; if (typeof v === 'number') return v; if (typeof v === 'string') { const t = v.trim(); if (/^\d+$/.test(t)) return Number(t); const m = t.match(/(\d+)/); if (m) return Number(m[1]); return t; } if (typeof v === 'object') { if (v.id) return Number(v.id); if (v.municipalityId) return this.extractMunicipalityId(v.municipalityId); if (v.municipality_id) return this.extractMunicipalityId(v.municipality_id); const keys = Object.keys(v); for (const k of keys) { if (/^\d+$/.test(k)) return Number(k); } for (const k of keys) { if (typeof v[k] === 'number') return v[k]; } } return v; }
   private getMunicipalityId(): any {
     const a: any = this.auth as any;
     try {
@@ -138,52 +120,11 @@ export class HoldingEntryComponent implements OnInit {
       if (a.currentUser?.municipality) return this.extractMunicipalityId(a.currentUser.municipality);
     } catch {}
     const storages = [localStorage, sessionStorage];
-    for (const store of storages) {
-      for (let i = 0; i < store.length; i++) {
-        const key = store.key(i) || '';
-        try {
-          const raw = store.getItem(key);
-          if (!raw) continue;
-          if (key.toLowerCase().includes('municipal')) {
-            const v = raw.replace(/"/g, '').trim();
-            if (v && v !== 'null' && v !== 'undefined') return this.extractMunicipalityId(v);
-          }
-          if (raw.startsWith('{') || raw.startsWith('[')) {
-            const obj: any = JSON.parse(raw);
-            const find = (o: any): any => {
-              if (!o || typeof o !== 'object') return null;
-              if (o.municipalityId) return o.municipalityId;
-              if (o.municipality_id) return o.municipality_id;
-              if (o.municipality) return o.municipality;
-              if (o.currentMunicipalityId) return o.currentMunicipalityId;
-              if (o.user?.municipalityId) return o.user.municipalityId;
-              if (o.user?.municipality) return o.user.municipality;
-              if (o.data?.municipalityId) return o.data.municipalityId;
-              if (o.data?.municipality) return o.data.municipality;
-              return null;
-            };
-            const v = find(obj);
-            if (v) return this.extractMunicipalityId(v);
-          }
-        } catch {}
-      }
-    }
+    for (const store of storages) { for (let i = 0; i < store.length; i++) { const key = store.key(i) || ''; try { const raw = store.getItem(key); if (!raw) continue; if (key.toLowerCase().includes('municipal')) { const v = raw.replace(/"/g, '').trim(); if (v && v !== 'null' && v !== 'undefined') return this.extractMunicipalityId(v); } if (raw.startsWith('{') || raw.startsWith('[')) { const obj: any = JSON.parse(raw); const find = (o: any): any => { if (!o || typeof o !== 'object') return null; if (o.municipalityId) return o.municipalityId; if (o.municipality_id) return o.municipality_id; if (o.municipality) return o.municipality; if (o.currentMunicipalityId) return o.currentMunicipalityId; if (o.user?.municipalityId) return o.user.municipalityId; if (o.user?.municipality) return o.user.municipality; if (o.data?.municipalityId) return o.data.municipalityId; if (o.data?.municipality) return o.data.municipality; return null; }; const v = find(obj); if (v) return this.extractMunicipalityId(v); } } catch {} } }
     const tokenKeys = ['token', 'accessToken', 'access_token', 'jwt', 'authToken', 'auth_token', 'idToken'];
-    for (const tk of tokenKeys) {
-      try {
-        const token = localStorage.getItem(tk) || sessionStorage.getItem(tk);
-        if (token && token.includes('.')) {
-          const payload = JSON.parse(atob(token.split('.')[1]));
-          const v = payload.municipalityId || payload.municipality_id || payload.mid
-            || payload.municipality || payload.municipalityIdStr
-            || payload.munId || payload.tenantId || payload.tenant_id;
-          if (v) return this.extractMunicipalityId(v);
-        }
-      } catch {}
-    }
+    for (const tk of tokenKeys) { try { const token = localStorage.getItem(tk) || sessionStorage.getItem(tk); if (token && token.includes('.')) { const payload = JSON.parse(atob(token.split('.')[1])); const v = payload.municipalityId || payload.municipality_id || payload.mid || payload.municipality || payload.municipalityIdStr || payload.munId || payload.tenantId || payload.tenant_id; if (v) return this.extractMunicipalityId(v); } } catch {} }
     return null;
   }
-
   private getUserId(): string {
     const a: any = this.auth as any;
     if (a.getUserId) { try { const v = a.getUserId(); if (v) return String(v); } catch {} }
@@ -191,243 +132,31 @@ export class HoldingEntryComponent implements OnInit {
     if (a.currentUser?.id) return String(a.currentUser.id);
     if (a.user?.id) return String(a.user.id);
     if (a.getCurrentUser) { try { const u = a.getCurrentUser(); if (u?.id) return String(u.id); } catch {} }
-    try {
-      const raw = localStorage.getItem('user') || localStorage.getItem('currentUser') || localStorage.getItem('authUser');
-      if (raw) { const u = JSON.parse(raw); if (u?.id) return String(u.id); if (u?.userId) return String(u.userId); }
-      const token = localStorage.getItem('token') || localStorage.getItem('accessToken') || localStorage.getItem('jwt');
-      if (token && token.includes('.')) {
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        if (payload?.userId) return String(payload.userId);
-        if (payload?.user_id) return String(payload.user_id);
-        if (payload?.sub) return String(payload.sub);
-        if (payload?.id) return String(payload.id);
-      }
-    } catch {}
-    const citizenId = this.getCitizenId();
-    if (citizenId) return citizenId;
-    return 'SYSTEM';
+    try { const raw = localStorage.getItem('user') || localStorage.getItem('currentUser') || localStorage.getItem('authUser'); if (raw) { const u = JSON.parse(raw); if (u?.id) return String(u.id); if (u?.userId) return String(u.userId); } const token = localStorage.getItem('token') || localStorage.getItem('accessToken') || localStorage.getItem('jwt'); if (token && token.includes('.')) { const payload = JSON.parse(atob(token.split('.')[1])); if (payload?.userId) return String(payload.userId); if (payload?.user_id) return String(payload.user_id); if (payload?.sub) return String(payload.sub); if (payload?.id) return String(payload.id); } } catch {}
+    const citizenId = this.getCitizenId(); if (citizenId) return citizenId; return 'SYSTEM';
   }
-
-  uploadToDocumentation(file: File, photoType: string) {
-    const municipalityId = this.extractMunicipalityId(this.getMunicipalityId());
-    const uploadedBy = this.getUserId();
-    const formData = new FormData();
-    formData.append('file', file);
-    return this.http.post<any>(`/document-service/documents/upload?municipalityId=${municipalityId}&uploadedBy=${uploadedBy}`, formData);
-  }
-
-  attachPhotosToHolding(holdingId: string | null) {
-    if (!holdingId) return;
-    const municipalityId = this.extractMunicipalityId(this.getMunicipalityId());
-    const actorId = this.getUserId();
-    if (!actorId) return;
-    this.uploadedPhotos.forEach((p: any) => {
-      if (!p.documentId) return;
-      this.http.post<any>(`/document-service/documents/${p.documentId}/attach-usage?municipalityId=${municipalityId}&refType=${p.photoType}&refId=${holdingId}&actorId=${actorId}`, {}).subscribe({
-        next: (res) => console.log('Photo Attached:', p.photoType, res),
-        error: (e) => console.log('Attach Fail:', p.photoType, e)
-      });
-    });
-  }
-
-  onFilePhoto(event: any, target: string, index: number = -1) {
-    const file = event.target.files?.[0]; if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => { this.setPhoto(target, index, reader.result as string); };
-    reader.readAsDataURL(file);
-    const photoType = target === 'OWNER' ? 'HOLDING_MALIK' : target === 'TENANT' ? 'HOLDING_VARATIA' : target === 'BUILDING' ? 'HOLDING_BUILDING' : 'HOLDING_LAND';
-    try {
-      this.uploadToDocumentation(file, photoType).subscribe({
-        next: (res) => {
-          const docId = res.documentId || res.id || res.document?.id || res.data?.id;
-          console.log('Photo Uploaded — Document ID:', docId, res);
-          this.uploadedPhotos.push({ documentId: docId, fileName: res.originalName || file.name, photoType: photoType, ownerIndex: (target === 'OWNER' || target === 'TENANT') ? index : null, structureIndex: target === 'BUILDING' ? index : null });
-        },
-        error: (e) => { console.log('Photo Upload Fail:', e); alert('Chobi Upload hoy nai — Document Service check koren'); }
-      });
-    } catch (e) { console.log('Upload blocked — User ID nai', e); }
-    event.target.value = '';
-  }
-
-  setPhoto(target: string, index: number, data: string) {
-    if (target === 'OWNER') { if (this.owners[index]) this.owners[index].photo = data; }
-    else if (target === 'TENANT') { if (this.tenants[index]) this.tenants[index].photo = data; }
-    else if (target === 'BUILDING') { if (this.structures[index]) this.structures[index].photo = data; }
-    else if (target === 'LAND') { this.land.landPhoto = data; }
-  }
-
-  removePhoto(target: string, index: number = -1) {
-    if (target === 'OWNER') { if (this.owners[index]) this.owners[index].photo = ''; }
-    else if (target === 'TENANT') { if (this.tenants[index]) this.tenants[index].photo = ''; }
-    else if (target === 'BUILDING') { if (this.structures[index]) this.structures[index].photo = ''; }
-    else if (target === 'LAND') { this.land.landPhoto = ''; }
-    if (target === 'LAND') this.uploadedPhotos = this.uploadedPhotos.filter((p: any) => p.photoType !== 'HOLDING_LAND');
-  }
-
-  async openCamera(target: string, index: number = -1) {
-    this.cameraFor = target; this.cameraIndex = index; this.showCamera = true;
-    try {
-      this.cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-      setTimeout(() => { if (this.cameraVideo) this.cameraVideo.nativeElement.srcObject = this.cameraStream; }, 100);
-    } catch (e) { alert('Camera khola jay nai — Permission den'); this.showCamera = false; }
-  }
-
-  capturePhoto() {
-    if (!this.cameraVideo || !this.cameraCanvas) return;
-    const video = this.cameraVideo.nativeElement, canvas = this.cameraCanvas.nativeElement;
-    if (!video.videoWidth) { alert('Camera ready hoy nai — ektu pore abar Capture den'); return; }
-    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-    canvas.getContext('2d')?.drawImage(video, 0, 0);
-    const data = canvas.toDataURL('image/jpeg', 0.85);
-    this.setPhoto(this.cameraFor, this.cameraIndex, data);
-    canvas.toBlob((blob) => {
-      if (blob) {
-        const file = new File([blob], `camera-${Date.now()}.jpg`, { type: 'image/jpeg' });
-        const photoType = this.cameraFor === 'OWNER' ? 'HOLDING_MALIK' : this.cameraFor === 'TENANT' ? 'HOLDING_VARATIA' : this.cameraFor === 'BUILDING' ? 'HOLDING_BUILDING' : 'HOLDING_LAND';
-        try {
-          this.uploadToDocumentation(file, photoType).subscribe({
-            next: (res) => { const docId = res.documentId || res.id; this.uploadedPhotos.push({ documentId: docId, fileName: file.name, photoType: photoType, ownerIndex: (this.cameraFor === 'OWNER' || this.cameraFor === 'TENANT') ? this.cameraIndex : null, structureIndex: this.cameraFor === 'BUILDING' ? this.cameraIndex : null }); },
-            error: (e) => console.log('Camera Photo Upload Fail:', e)
-          });
-        } catch (e) { console.log('Camera Upload blocked', e); }
-      }
-    }, 'image/jpeg', 0.85);
-    this.closeCamera();
-  }
+  uploadToDocumentation(file: File, photoType: string) { const municipalityId = this.extractMunicipalityId(this.getMunicipalityId()); const uploadedBy = this.getUserId(); const formData = new FormData(); formData.append('file', file); const url = '/document-service/documents/upload?municipalityId=' + municipalityId + '&uploadedBy=' + uploadedBy; return this.http.post<any>(url, formData); }
+  attachPhotosToHolding(holdingId: string | null) { if (!holdingId) return; const municipalityId = this.extractMunicipalityId(this.getMunicipalityId()); const actorId = this.getUserId(); if (!actorId) return; this.uploadedPhotos.forEach((p: any) => { if (!p.documentId) return; const url = '/document-service/documents/' + p.documentId + '/attach-usage?municipalityId=' + municipalityId + '&refType=' + p.photoType + '&refId=' + holdingId + '&actorId=' + actorId; this.http.post(url, {}).subscribe({ next: (res) => console.log('Photo Attached:', p.photoType, res), error: (e) => console.log('Attach Fail:', p.photoType, e) }); }); }
+  onFilePhoto(event: any, target: string, index: number = -1, bi: number = -1, fi: number = -1) { const file = event.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { this.setPhoto(target, index, reader.result as string, bi, fi); }; reader.readAsDataURL(file); const photoType = target === 'OWNER' ? 'HOLDING_MALIK' : target === 'TENANT' ? 'HOLDING_VARATIA' : target === 'BUILDING' ? 'HOLDING_BUILDING' : target === 'FLOOR' ? 'HOLDING_FLOOR' : 'HOLDING_LAND'; try { this.uploadToDocumentation(file, photoType).subscribe({ next: (res) => { const docId = res.documentId || res.id || res.document?.id || res.data?.id; this.uploadedPhotos.push({ documentId: docId, fileName: res.originalName || file.name, photoType: photoType, ownerIndex: (target === 'OWNER' || target === 'TENANT') ? index : null, structureIndex: target === 'BUILDING' ? index : null }); }, error: (e) => { alert('Chobi Upload hoy nai — Document Service check koren'); } }); } catch (e) {} event.target.value = ''; }
+  setPhoto(target: string, index: number, data: string, bi: number = -1, fi: number = -1) { if (target === 'OWNER') { if (this.owners[index]) this.owners[index].photo = data; } else if (target === 'TENANT') { if (this.tenants[index]) this.tenants[index].photo = data; } else if (target === 'BUILDING') { if (this.buildings[index]) this.buildings[index].photo = data; } else if (target === 'FLOOR') { if (this.buildings[bi] && this.buildings[bi].floors[fi]) this.buildings[bi].floors[fi].photo = data; } else if (target === 'LAND') { this.land.landPhoto = data; } }
+  removePhoto(target: string, index: number = -1, bi: number = -1, fi: number = -1) { if (target === 'OWNER') { if (this.owners[index]) this.owners[index].photo = ''; } else if (target === 'TENANT') { if (this.tenants[index]) this.tenants[index].photo = ''; } else if (target === 'BUILDING') { if (this.buildings[index]) this.buildings[index].photo = ''; } else if (target === 'FLOOR') { if (this.buildings[bi] && this.buildings[bi].floors[fi]) this.buildings[bi].floors[fi].photo = ''; } else if (target === 'LAND') { this.land.landPhoto = ''; } if (target === 'LAND') this.uploadedPhotos = this.uploadedPhotos.filter((p: any) => p.photoType !== 'HOLDING_LAND'); }
+  async openCamera(target: string, index: number = -1) { this.cameraFor = target; this.cameraIndex = index; this.showCamera = true; try { this.cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); setTimeout(() => { if (this.cameraVideo) this.cameraVideo.nativeElement.srcObject = this.cameraStream; }, 100); } catch (e) { alert('Camera khola jay nai — Permission den'); this.showCamera = false; } }
+  capturePhoto() { if (!this.cameraVideo || !this.cameraCanvas) return; const video = this.cameraVideo.nativeElement, canvas = this.cameraCanvas.nativeElement; if (!video.videoWidth) { alert('Camera ready hoy nai — ektu pore abar Capture den'); return; } canvas.width = video.videoWidth; canvas.height = video.videoHeight; canvas.getContext('2d')?.drawImage(video, 0, 0); const data = canvas.toDataURL('image/jpeg', 0.85); this.setPhoto(this.cameraFor, this.cameraIndex, data); canvas.toBlob((blob) => { if (blob) { const file = new File([blob], 'camera-' + Date.now() + '.jpg', { type: 'image/jpeg' }); const photoType = this.cameraFor === 'OWNER' ? 'HOLDING_MALIK' : this.cameraFor === 'TENANT' ? 'HOLDING_VARATIA' : 'HOLDING_BUILDING'; try { this.uploadToDocumentation(file, photoType).subscribe({ next: (res) => { const docId = res.documentId || res.id; this.uploadedPhotos.push({ documentId: docId, fileName: file.name, photoType: photoType }); }, error: (e) => console.log('Camera Photo Upload Fail:', e) }); } catch (e) {} } }, 'image/jpeg', 0.85); this.closeCamera(); }
   closeCamera() { if (this.cameraStream) this.cameraStream.getTracks().forEach((t: any) => t.stop()); this.cameraStream = null; this.showCamera = false; }
-
-  next() { if (this.tab < 4) this.tab++; }
-  prev() { if (this.tab > 1) this.tab--; }
-
-  // ✅ UPDATED save() — Base64 বাদ, শুধু Clean Data যাবে
+  next() { if (this.tab < 4) this.tab++; } prev() { if (this.tab > 1) this.tab--; }
   save() {
-    const today = new Date().toISOString().slice(0, 10);
-    const fallbackDate = this.form.assessmentDate || today;
-
-    const cleanOwners = (list: any[], kind: string) => list
-      .filter(o => o.userId)
-      .map(o => ({
-        userId: o.userId,
-        ownershipKind: o.ownershipKind || kind,
-        sharePercent: o.sharePercent ?? 100,
-        shareNote: o.shareNote || '',
-        isPrimary: !!o.isPrimary,
-        validFrom: o.validFrom || fallbackDate,
-        validTo: o.validTo || null
-      }));
-    const allOwners = cleanOwners(this.owners, 'MALIK');
-    const allTenants = cleanOwners(this.tenants, 'VARATIA');
-
-    const cleanStructures = this.structures.map(s => ({
-      buildingKind: s.buildingKind || null,
-      constructionKind: s.constructionKind || null,
-      useKind: s.useKind || null,
-      occupancyType: s.occupancyType || null,
-      occupantStatus: s.occupantStatus || null,
-      roomCount: s.roomCount ? Number(s.roomCount) : null,
-      staircase: s.staircase || null,
-      currentCondition: s.currentCondition || null,
-      verandaStatus: s.verandaStatus || null,
-      ageYears: s.ageYears ? Number(s.ageYears) : null,
-      bathroomCount: s.bathroomCount ? Number(s.bathroomCount) : null,
-      lengthFt: s.lengthFt ? Number(s.lengthFt) : null,
-      widthFt: s.widthFt ? Number(s.widthFt) : null,
-      floorCount: s.floorCount ? Number(s.floorCount) : null,
-      totalFloorArea: s.totalFloorArea ? Number(s.totalFloorArea) : null,
-      costPerSqft: s.costPerSqft ? Number(s.costPerSqft) : null,
-      totalConstructionCost: s.totalConstructionCost ? Number(s.totalConstructionCost) : null,
-      monthlyRent: s.monthlyRent ? Number(s.monthlyRent) : null,
-      probableAnnualRent: s.probableAnnualRent ? Number(s.probableAnnualRent) : null,
-      ownerPartArea: s.ownerPartArea ? Number(s.ownerPartArea) : null,
-      occupierPartArea: s.occupierPartArea ? Number(s.occupierPartArea) : null
-    }));
-
-    const landPayload: any = {
-      totalKatha: Number(this.land.totalKatha) || 0,
-      totalShotok: Number(this.land.totalShotok) || 0,
-      totalSqft: Number(this.land.totalSqft) || 0,
-      vacantKatha: Number(this.land.vacantKatha) || 0,
-      vacantShotok: Number(this.land.vacantShotok) || 0,
-      vacantSqft: Number(this.land.vacantSqft) || 0,
-      landDevelopmentTax: Number(this.land.landDevelopmentTax) || 0,
-      total_katha: Number(this.land.totalKatha) || 0,
-      total_shotok: Number(this.land.totalShotok) || 0,
-      total_sqft: Number(this.land.totalSqft) || 0,
-      vacant_katha: Number(this.land.vacantKatha) || 0,
-      vacant_shotok: Number(this.land.vacantShotok) || 0,
-      vacant_sqft: Number(this.land.vacantSqft) || 0,
-      land_development_tax: Number(this.land.landDevelopmentTax) || 0
-    };
-
-    const fixMortgages = this.mortgages
-      .filter(m => m.lenderKind || m.lenderName || m.loanAmount)
-      .map(m => ({
-        lenderKind: m.lenderKind || null,
-        lenderName: m.lenderName || null,
-        loanAmount: m.loanAmount ? Number(m.loanAmount) : null,
-        annualInterest: m.annualInterest ? Number(m.annualInterest) : null,
-        interestRate: m.interestRate ? Number(m.interestRate) : null,
-        isCommercial: !!m.isCommercial,
-        businessType: m.businessType || null,
-        monthlyCommercialIncome: m.monthlyCommercialIncome ? Number(m.monthlyCommercialIncome) : null,
-        tradeLicenseNo: m.tradeLicenseNo || null,
-        validFrom: m.validFrom || fallbackDate,
-        validTo: m.validTo || null
-      }));
-
-    if (this.land.vacantSqft && this.land.totalSqft && Number(this.land.vacantSqft) > Number(this.land.totalSqft)) {
-      alert('⚠ Khali Jomi Mot Jomir cheye boro hote parbe na!');
-      return;
-    }
-
-    const citizenId = this.getCitizenId();
-    if (!citizenId) {
-      alert('করদাতা বাছাই করুন — Step 1 এ নাম লিখে Search দিয়ে Md. Omar Faruk কে বাছাই করুন');
-      this.tab = 1;
-      return;
-    }
-
-    const municipalityId = this.extractMunicipalityId(this.getMunicipalityId());
-    if (!municipalityId) {
-      alert('Municipality ID pawa jay nai — abar Login koren');
-      return;
-    }
-
+    const today = new Date().toISOString().slice(0, 10); const fallbackDate = this.form.assessmentDate || today;
+    const cleanOwners = (list: any[], kind: string) => list.filter(o => o.userId).map(o => ({ userId: o.userId, ownershipKind: o.ownershipKind || kind, sharePercent: o.sharePercent ?? 100, shareNote: o.shareNote || '', isPrimary: !!o.isPrimary, validFrom: o.validFrom || fallbackDate, validTo: o.validTo || null }));
+    const allOwners = cleanOwners(this.owners, 'MALIK'); const allTenants: any[] = [];
+    const cleanStructures: any[] = [];
+    this.buildings.forEach((b: any, bi: number) => { (b.floors || []).forEach((f: any) => { (f.units || []).forEach((u: any) => { cleanStructures.push({ buildingName: b.buildingName || ('ভবন ' + (bi + 1)), buildingIndex: bi, buildingNote: b.buildingNote || null, floorName: f.floorName || '', floorNo: f.floorNo ?? 0, floorNote: f.floorNote || null, unitName: u.unitName || '', unitType: u.unitType || 'FLAT', unitNote: u.unitNote || null, floorFinish: u.floorFinish || f.floorFinish || null, bathroomFinish: u.bathroomFinish || null, buildingKind: b.buildingKind || null, constructionKind: f.constructionKind || b.constructionKind || null, useKind: u.useKind || null, occupancyType: u.occupancyType || null, calcMethod: u.calcMethod || 'AREA_BASED', ageYears: b.ageYears ? Number(b.ageYears) : null, lengthFt: u.lengthFt ? Number(u.lengthFt) : null, widthFt: u.widthFt ? Number(u.widthFt) : null, heightFt: u.heightFt ? Number(u.heightFt) : null, floorCount: 1, totalFloorArea: u.totalArea ? Number(u.totalArea) : null, costPerSqft: u.costPerSqft ? Number(u.costPerSqft) : null, totalConstructionCost: u.totalConstructionCost ? Number(u.totalConstructionCost) : null, marketValue: b.marketValue ? Number(b.marketValue) : null, ratePerSqft: u.ratePerSqft ? Number(u.ratePerSqft) : 0, standardMonthlyRent: u.standardMonthlyRent ? Number(u.standardMonthlyRent) : 0, monthlyRent: u.monthlyRent ? Number(u.monthlyRent) : null, vacancyMonths: u.isVacant ? 12 : (u.vacancyMonths ? Number(u.vacancyMonths) : 0), vacantArea: u.vacantArea ? Number(u.vacantArea) : null, isVacant: !!u.isVacant, vacantNote: u.vacantNote || null, probableAnnualRent: u.probableAnnualRent ? Number(u.probableAnnualRent) : null, ownerPartArea: u.ownerPartArea ? Number(u.ownerPartArea) : null, occupierPartArea: u.occupierPartArea ? Number(u.occupierPartArea) : null, linkedUnitIndex: u.linkedUnitIndex ?? null, linkedNote: u.linkedNote || null, estimatedNav: u.estimatedNav ? Number(u.estimatedNav) : 0 }); }); }); });
+    const landPayload: any = { totalKatha: Number(this.land.totalKatha) || 0, totalShotok: Number(this.land.totalShotok) || 0, totalSqft: Number(this.land.totalSqft) || 0, vacantKatha: Number(this.land.vacantKatha) || 0, vacantShotok: Number(this.land.vacantShotok) || 0, vacantSqft: Number(this.land.vacantSqft) || 0, landDevelopmentTax: Number(this.land.landDevelopmentTax) || 0 };
+    const fixMortgages = this.mortgages.filter(m => m.lenderKind || m.lenderName || m.loanAmount).map(m => ({ lenderKind: m.lenderKind || null, lenderName: m.lenderName || null, loanAmount: m.loanAmount ? Number(m.loanAmount) : null, annualInterest: m.annualInterest ? Number(m.annualInterest) : null, interestRate: m.interestRate ? Number(m.interestRate) : null, isCommercial: !!m.isCommercial, businessType: m.businessType || null, monthlyCommercialIncome: m.monthlyCommercialIncome ? Number(m.monthlyCommercialIncome) : null, tradeLicenseNo: m.tradeLicenseNo || null, note: m.note || null, validFrom: m.validFrom || fallbackDate, validTo: m.validTo || null }));
+    if (this.land.vacantSqft && this.land.totalSqft && Number(this.land.vacantSqft) > Number(this.land.totalSqft)) { alert('Khali Jomi Mot Jomir cheye boro hote parbe na!'); return; }
+    const citizenId = this.getCitizenId(); if (!citizenId) { alert('করদাতা বাছাই করুন — Step 1 এ নাম লিখে Search দিয়ে করদাতা বাছাই করুন'); this.tab = 1; return; }
+    const municipalityId = this.extractMunicipalityId(this.getMunicipalityId()); if (!municipalityId) { alert('Municipality ID pawa jay nai — abar Login koren'); return; }
     this.saving = true;
-    const payload = {
-      citizenId: citizenId,
-      ...this.form,
-      municipalityId: municipalityId,
-      circleNodeId: this.form.circleNodeId ? Number(this.form.circleNodeId) : null,
-      wardNodeId: this.form.wardNodeId ? Number(this.form.wardNodeId) : null,
-      roadNodeId: this.form.roadNodeId ? Number(this.form.roadNodeId) : null,
-      mohollaId: this.form.mohollaId ? Number(this.form.mohollaId) : null,
-      assessmentDate: this.form.assessmentDate || today,
-      owners: allOwners,
-      tenants: allTenants,
-      occupancies: allTenants,
-      structures: cleanStructures,
-      landParcel: landPayload,
-      land: landPayload,
-      mortgages: fixMortgages,
-      photos: this.uploadedPhotos,
-      uploadedPhotos: this.uploadedPhotos
-    };
-    console.log('SAVE PAYLOAD:', payload);
-    this.http.post<any>('/htax-assessment-service/holdings/entry', payload).subscribe({
-      next: (r) => {
-        const newId: string | null = r.holdingId ?? r?.data?.holdingId ?? r?.id ?? null;
-        this.holdingId = newId;
-        this.saving = false;
-        if (newId && this.uploadedPhotos.length) this.attachPhotosToHolding(newId);
-        alert('Save hoyeche! HoldingId: ' + newId);
-      },
-      error: (e) => {
-        this.saving = false;
-        console.log('Save Error', e);
-        const msg = e?.error?.message || e?.error?.error || e?.error?.detail || JSON.stringify(e?.error || {});
-        alert('Save hoy nai: ' + (msg || e?.status));
-      }
-    });
+    const payload = { citizenId: citizenId, ...this.form, municipalityId: municipalityId, circleNodeId: this.form.circleNodeId ? Number(this.form.circleNodeId) : null, wardNodeId: this.form.wardNodeId ? Number(this.form.wardNodeId) : null, roadNodeId: this.form.roadNodeId ? Number(this.form.roadNodeId) : null, mohollaId: this.form.mohollaId ? Number(this.form.mohollaId) : null, assessmentDate: this.form.assessmentDate || today, totalEstimatedNav: this.getTotalEstimatedNav(), owners: allOwners, tenants: allTenants, occupancies: allTenants, structures: cleanStructures, buildings: this.buildings, landParcel: landPayload, land: landPayload, landParcels: [{ parcelName: 'বসত / বাসা অংশ', parcelType: 'VITA', hasPart: !!this.land.hasHouse }, { parcelName: 'ফাঁকা অংশ', parcelType: 'VACANT', hasPart: !!this.land.hasVacant }, { parcelName: 'পুকুর', parcelType: 'POND', hasPart: !!this.land.hasPond }], mortgages: fixMortgages, photos: this.uploadedPhotos, uploadedPhotos: this.uploadedPhotos };
+    this.http.post<any>('/htax-assessment-service/holdings/entry', payload).subscribe({ next: (r) => { const newId: string | null = r.holdingId ?? r?.data?.holdingId ?? r?.id ?? null; this.holdingId = newId; this.saving = false; if (newId && this.uploadedPhotos.length) this.attachPhotosToHolding(newId); alert('Save hoyeche! HoldingId: ' + newId); }, error: (e) => { this.saving = false; const msg = e?.error?.message || e?.error?.error || e?.error?.detail || JSON.stringify(e?.error || {}); alert('Save hoy nai: ' + (msg || e?.status)); } });
   }
 }

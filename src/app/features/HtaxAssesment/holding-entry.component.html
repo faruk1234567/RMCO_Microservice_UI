@@ -1,397 +1,185 @@
 <div class="entry-wrap">
-  <div class="header">
-    <div class="header-top">
-      <div class="muni"><span class="muni-dot"></span><span>TEST MUNICIPALITY</span><span class="sep">|</span><span class="muni-sub">Holding Tax Assessment</span></div>
-      <div class="header-user"><div class="user-info"><b>Md.Omar Faruk</b><small>Municipality Admin</small></div><span class="user-av">M</span></div>
-    </div>
-    <div class="header-main">
-      <div><h1>নতুন হোল্ডিং ট্যাক্স মূল্যায়ন</h1><p>নতুন হোল্ডিং এর তথ্য দিয়ে মূল্যায়ন Entry করুন — ৪টা ধাপে শেষ হবে</p></div>
-      <div class="header-status">
-        <div class="status-box" *ngIf="!holdingId"><span>Step {{tab}} / 4</span><small>Draft</small></div>
-        <div class="status-box ok" *ngIf="holdingId"><span>ID: {{holdingId}}</span><small>Saved</small></div>
-        <div class="progress"><div class="bar" [style.width.%]="tab*25"></div></div>
-      </div>
-    </div>
-  </div>
+ <!-- ===== আপনার HTML - শুধু উপরের সবুজ Header Card বাদ - Tabs-ই Header ===== -->
+ <div class="tabs">
+ <button type="button" [class.active]="tab==1" [class.done]="tab>1" (click)="tab=1"><span class="n"><em *ngIf="tab>1">✓</em><em *ngIf="tab<=1">১</em></span><span class="tab-txt"><b>হোল্ডিং তালিকা</b><small>হোল্ডিং নম্বর দিয়ে খুঁজুন</small></span><span class="step-arrow">›</span></button>
+ <button type="button" [class.active]="tab==2" [class.done]="tab>2" (click)="tab=2"><span class="n"><em *ngIf="tab>2">✓</em><em *ngIf="tab<=2">২</em></span><span class="tab-txt"><b>ভবন + ফ্লোর + ইউনিট</b><small>বাসা / অফিস / গ্যারেজ</small></span><span class="step-arrow">›</span></button>
+ <button type="button" [class.active]="tab==3" [class.done]="tab>3" (click)="tab=3"><span class="n"><em *ngIf="tab>3">✓</em><em *ngIf="tab<=3">৩</em></span><span class="tab-txt"><b>জমি + বন্ধক</b><small>Land + Mortgage</small></span><span class="step-arrow">›</span></button>
+ <button type="button" [class.active]="tab==4" [class.done]="tab>4" (click)="tab=4"><span class="n"><em *ngIf="tab>4">✓</em><em *ngIf="tab<=4">৪</em></span><span class="tab-txt"><b>দেখে নিন + Save</b><small>Preview</small></span></button>
+ </div>
 
-  <div *ngIf="holdingId" class="alert-ok">Save হয়েছে! HoldingId: {{holdingId}} — এখন Step-3 Calculation হবে</div>
+ <div class="entry-scroll">
 
-  <div class="stepper">
-    <button type="button" [class.active]="tab==1" [class.done]="tab>1" (click)="tab=1"><span class="n">01</span><div><b>করদাতা</b><small>Taxpayer (A)</small></div><em *ngIf="tab>1">✓</em></button>
-    <button type="button" [class.active]="tab==2" [class.done]="tab>2" (click)="tab=2"><span class="n">02</span><div><b>ভবন</b><small>Building (B)</small></div><em *ngIf="tab>2">✓</em></button>
-    <button type="button" [class.active]="tab==3" [class.done]="tab>3" (click)="tab=3"><span class="n">03</span><div><b>জমি + বন্ধক</b><small>Land + Mortgage</small></div><em *ngIf="tab>3">✓</em></button>
-    <button type="button" [class.active]="tab==4" (click)="tab=4"><span class="n">04</span><div><b>Preview + Save</b><small>Review</small></div></button>
-  </div>
+ <!-- ===== TAB 1 — Search + মালিক (হোল্ডিং / দখল Card বাদ) ===== -->
+ <div *ngIf="tab==1">
+ <div class="card">
+ <div class="search-hero">
+ <label>হোল্ডিং নম্বর দিয়ে খুঁজুন</label>
+ <div class="search-row"><input [(ngModel)]="holdingQuery" [ngModelOptions]="{standalone:true}" (input)="searchHolding()" (keyup.enter)="searchHolding()" placeholder="যেমন: 01-09-1000 / 1234"><button type="button" class="btn-search" (click)="searchHolding()" [disabled]="searching">{{searching ? 'খুঁজছি…' : 'খুঁজুন'}}</button><button type="button" class="btn-clear" *ngIf="holdingQuery" (click)="clearHoldingSearch()">✕ মুছুন</button></div>
+ <!-- Search Result — একই Card-এ আরেকটি Row — ২টা Column: হোল্ডিং নং | হোল্ডিং নাম -->
+ <p class="row-hint" *ngIf="holdingResults.length">নিচের Row-এ Click করলেই — ঐ হোল্ডিং বাছাই হবে</p><div class="result-table" *ngIf="holdingResults.length">
+ <div class="result-row result-head"><span>হোল্ডিং নং</span><span>হোল্ডিং নাম</span><span class="row-arrow"></span></div>
+ <button type="button" class="result-row click-row" *ngFor="let h of holdingResults" (click)="selectHolding(h)"><span><b>{{h.holdingNo || h.holding_no}}</b></span><span>{{h.holdingName || h.holderName || h.ownerName || h.nameBn || h.name || h.citizenName || h.fullName || '-'}}</span><span class="row-arrow">›</span></button>
+ </div>
+ <div class="picked" *ngIf="selectedHolding">✓ বাছাই: <b>হোল্ডিং {{selectedHolding.holdingNo || selectedHolding.holding_no}}</b> — {{selectedHolding.holdingName || selectedHolding.holderName || selectedHolding.ownerName || selectedHolding.nameBn || selectedHolding.name || selectedHolding.citizenName || selectedHolding.fullName || ''}}</div>
+ <div class="picked muted" *ngIf="!holdingResults.length && holdingQuery.length >= 2 && !searching">কোনো হোল্ডিং পাওয়া যায় নাই — নিচে নতুন করে এন্ট্রি করুন।</div>
+ </div>
+ </div>
+ <div class="card"><div class="card-title">মালিক <span class="step">১ জন / একাধিক জন হতে পারে</span></div>
+ <button type="button" class="btn-add" (click)="addOwner('MALIK')">+ মালিক যোগ করুন</button>
+ <div class="person-list"><div class="person-card" *ngFor="let o of owners; let i=index">
+ <div class="grid-3"><div><label>মালিক খুঁজুন</label><input [(ngModel)]="o.query" [ngModelOptions]="{standalone:true}" (input)="searchOwnerCitizen(i,'MALIK')" placeholder="নাম লিখুন"></div>
+ <div><label>অংশ %</label><input type="number" [(ngModel)]="o.sharePercent" [ngModelOptions]="{standalone:true}" placeholder="যেমন: 50"></div>
+ <div><label class="check"><input type="checkbox" [(ngModel)]="o.isPrimary" [ngModelOptions]="{standalone:true}"> প্রধান মালিক</label></div></div>
+ <div class="suggest" *ngIf="ownerSearchIndex==i && ownerResults.length"><button type="button" *ngFor="let c of ownerResults" (click)="selectOwnerCitizen(c,i,'MALIK')"><b>{{c.fullName||c.nameBn}}</b><small>{{c.mobile}}</small></button></div>
+ <div class="picked" *ngIf="o.displayName">{{o.displayName}}</div>
+ <div class="grid-3 mt"><div><label>Share Note </label><input [(ngModel)]="o.shareNote" [ngModelOptions]="{standalone:true}" placeholder="থাকলে লিখুন"></div><div><label>Valid From</label><input type="date" [(ngModel)]="o.validFrom" [ngModelOptions]="{standalone:true}"></div><div><label>Valid To</label><input type="date" [(ngModel)]="o.validTo" [ngModelOptions]="{standalone:true}"></div></div>
+ <div class="photo-box mt"><label>মালিকের ছবি</label><div class="photo-preview" *ngIf="o.photo"><img [src]="o.photo"><button type="button" class="btn-del small" (click)="removePhoto('OWNER',i)">X ছবি বাদ</button></div><div class="photo-btns" *ngIf="!o.photo"><button type="button" class="btn-cam" (click)="openCamera('OWNER',i)"> Camera দিয়ে তুলুন</button><label class="btn-gal"> Gallery / File<input type="file" accept="image/*" (change)="onFilePhoto($event,'OWNER',i)" hidden></label></div></div>
+ <div class="row-btn"><button type="button" class="btn-del" (click)="removeOwner(i,'MALIK')">মালিক বাদ X</button></div>
+ </div></div>
+ </div>
+ <div class="footer-btn"><button type="button" class="btn-next" (click)="next()">পরের ধাপ — ভবন →</button></div>
+ </div>
 
-  <!-- ========== TAB 1 — করদাতা + মালিক + ভাড়াটিয়া ========== -->
-  <div *ngIf="tab==1">
-    <div class="card hero">
-      <div class="card-title">করদাতা — Citizen Search <span class="req">*</span></div>
-      <div class="search-box"><input [(ngModel)]="citizenQuery" [ngModelOptions]="{standalone:true}" (input)="searchCitizen()" placeholder="নাম / মোবাইল / NID দিয়ে খুঁজুন — যেমন: 0193..."></div>
-      <div class="result-list" *ngIf="citizenResults.length">
-        <button type="button" *ngFor="let c of citizenResults" (click)="selectCitizen(c)">
-          <span class="avatar">{{(c.fullName||c.name||c.nameBn||'?').charAt(0)}}</span>
-          <span><b>{{c.fullName||c.nameBn||c.name}}</b><small>{{c.mobile||c.phone}} — NID: {{c.nid||'-'}}</small></span><span class="pick">Select</span>
-        </button>
-      </div>
-      <div class="selected-card" *ngIf="selectedCitizen">
-        <span class="avatar big">{{(selectedCitizen.fullName||selectedCitizen.nameBn||'?').charAt(0)}}</span>
-        <div><h3>{{selectedCitizen.fullName||selectedCitizen.nameBn}}</h3><p>{{selectedCitizen.mobile||selectedCitizen.phone}} &nbsp;•&nbsp; পিতা: {{selectedCitizen.fatherName||'-'}} &nbsp;•&nbsp; NID: {{selectedCitizen.nid||'-'}}</p></div>
-        <span class="chip-ok">নির্বাচিত</span>
-      </div>
-    </div>
+ <!-- ===== TAB 2 — ভবন + ফ্লোর + ইউনিট ===== -->
+ <div *ngIf="tab==2">
+ <div class="card"><div class="card-title">ভবন <span class="step">মোট NAV: ৳ {{getTotalEstimatedNav() | number}}</span></div>
+ <p class="hint">১টা বাড়িতে — ১টা / ২টা / অনেক ভবন থাকতে পারে। প্রতিটা ভবনে — অনেক ফ্লোর। প্রতিটা ফ্লোরে — অনেক ইউনিট / অফিস / গ্যারেজ / পার্কিং / ফাঁকা জায়গা।</p>
+ <button type="button" class="btn-add" (click)="addBuilding()">+ ভবন যোগ করুন</button></div>
+ <div class="card building-box" *ngFor="let b of buildings; let bi=index">
+ <div class="card-title"> <input [(ngModel)]="b.buildingName" [ngModelOptions]="{standalone:true}" class="inline-input"> <span class="step">NAV ৳ {{getBuildingNav(b) | number}}</span><button type="button" class="btn-del" (click)="removeBuilding(bi)">ভবন বাদ X</button></div>
+ <div class="grid-3"><div><label>ভবনের ধরন</label><select [(ngModel)]="b.buildingKind" [ngModelOptions]="{standalone:true}"><option value="">-- নির্বাচন --</option><option *ngFor="let k of buildingKinds" [value]="k.code">{{k.nameBn||k.name}}</option></select></div><div><label>কাঠামো — পুরা ভবন</label><select [(ngModel)]="b.constructionKind" [ngModelOptions]="{standalone:true}" (change)="recalculateAll()"><option value="">-- নির্বাচন --</option><option *ngFor="let c of constructionKinds" [value]="c.code">{{c.nameBn||c.name}}</option></select></div><div><label>ভবনের বয়স (বছর)</label><input type="number" [(ngModel)]="b.ageYears" [ngModelOptions]="{standalone:true}" (input)="recalculateAll()"></div></div>
+ <div class="grid-2 mt"><div><label>জমি+ভবনের বাজারমূল্য</label><input type="number" [(ngModel)]="b.marketValue" [ngModelOptions]="{standalone:true}" (input)="recalculateAll()"></div><div><label>ভবনের নোট </label><input [(ngModel)]="b.buildingNote" [ngModelOptions]="{standalone:true}" placeholder="যেমন: ৫ তলা — নিচে পার্কিং + অফিস"></div></div>
+ <div class="photo-box mt"><label>ভবনের ছবি</label><div class="photo-preview" *ngIf="b.photo"><img [src]="b.photo"><button type="button" class="btn-del small" (click)="removePhoto('BUILDING',bi)">X ছবি বাদ</button></div><div class="photo-btns" *ngIf="!b.photo"><button type="button" class="btn-cam" (click)="openCamera('BUILDING',bi)"> Camera দিয়ে তুলুন</button><label class="btn-gal"> Gallery / File<input type="file" accept="image/*" (change)="onFilePhoto($event,'BUILDING',bi)" hidden></label></div></div>
+ <button type="button" class="btn-add mt" (click)="addFloor(b)">+ ফ্লোর যোগ করুন</button>
+ <div class="floor-box" *ngFor="let f of b.floors; let fi=index">
+ <div class="unit-head"><b> <input [(ngModel)]="f.floorName" [ngModelOptions]="{standalone:true}" class="inline-input"></b><span class="chip">NAV ৳ {{getFloorNav(f) | number}}</span><span><button type="button" class="btn-back" (click)="f.expanded=!f.expanded">{{f.expanded ? '— বন্ধ' : '+ খুলুন'}}</button><button type="button" class="btn-del" (click)="removeFloor(b,fi)">ফ্লোর বাদ X</button></span></div>
+ <div *ngIf="f.expanded">
+ <div class="grid-3 mt"><div><label>ফ্লোরের কাঠামো (আলাদা হলে)</label><select [(ngModel)]="f.constructionKind" [ngModelOptions]="{standalone:true}" (change)="recalculateAll()"><option value="">ভবনেরটাই</option><option *ngFor="let c of constructionKinds" [value]="c.code">{{c.nameBn||c.name}}</option></select></div><div><label>ফ্লোরের নোট </label><input [(ngModel)]="f.floorNote" [ngModelOptions]="{standalone:true}" placeholder="যেমন: ৩য়+৪র্থ মালিক থাকে"></div></div>
+ <div class="preset-row"><span class="hint">এই ফ্লোরে কি যোগ করবেন?</span><button type="button" class="preset" (click)="addUnit(f); f.units[f.units.length-1].unitType='FLAT'">+ ইউনিট / ফ্ল্যাট</button><button type="button" class="preset" (click)="addUnit(f); f.units[f.units.length-1].unitType='OFFICE'">+ অফিস</button><button type="button" class="preset" (click)="addUnit(f); f.units[f.units.length-1].unitType='GARAGE'">+ গ্যারেজ</button><button type="button" class="preset" (click)="addUnit(f); f.units[f.units.length-1].unitType='PARKING'">+ পার্কিং</button><button type="button" class="preset" (click)="addUnit(f); f.units[f.units.length-1].unitType='VACANT_SPACE'; f.units[f.units.length-1].isVacant=true; f.units[f.units.length-1].hasVacancy=true">+ ফাঁকা জায়গা</button></div>
+ <div class="unit-card" *ngFor="let u of f.units; let ui=index">
+ <div class="unit-head"><b><input [(ngModel)]="u.unitName" [ngModelOptions]="{standalone:true}" class="inline-input"></b><span><span class="chip" *ngIf="u.isVacant">ফাঁকা</span><span class="chip">NAV ৳ {{u.estimatedNav | number}}</span></span><button type="button" class="btn-del" (click)="removeUnit(f,ui)">বাদ X</button></div>
+ <div class="grid-3 mt"><div><label>এইটা কি?</label><select [(ngModel)]="u.unitType" [ngModelOptions]="{standalone:true}" (change)="onUnitTypeChange(u,f,b)"><option value="FLAT"> ইউনিট / ফ্ল্যাট</option><option value="OFFICE"> অফিস</option><option value="GARAGE"> গ্যারেজ</option><option value="PARKING"> পার্কিং</option><option value="SHOP"> দোকান</option><option value="VACANT_SPACE"> ফাঁকা জায়গা</option></select></div><div><label>কে থাকে / ব্যবহার?</label><select [(ngModel)]="u.occupancyType" [ngModelOptions]="{standalone:true}" (change)="calcUnitValuation(u,f,b)"><option value="">-- নির্বাচন --</option><option *ngFor="let o of occupancyTypes" [value]="o.code">{{o.nameBn||o.name}}</option></select></div><div><label>ব্যবহার</label><select [(ngModel)]="u.useKind" [ngModelOptions]="{standalone:true}" (change)="fetchUnitRate(u,f,b)"><option value="">-- নির্বাচন --</option><option *ngFor="let k of useKinds" [value]="k.code">{{k.nameBn||k.name}}</option></select></div></div>
+ <div class="grid-4 mt"><div><label>দৈর্ঘ্য (ফুট)</label><input type="number" [(ngModel)]="u.lengthFt" [ngModelOptions]="{standalone:true}" (input)="calcUnitArea(u,f,b)"></div><div><label>প্রস্থ (ফুট)</label><input type="number" [(ngModel)]="u.widthFt" [ngModelOptions]="{standalone:true}" (input)="calcUnitArea(u,f,b)"></div><div><label>উচ্চতা (ফুট)</label><input type="number" [(ngModel)]="u.heightFt" [ngModelOptions]="{standalone:true}"></div><div><label>আয়তন (Auto)</label><input [value]="u.totalArea" readonly class="auto"></div></div>
+ <div class="tick-row mt"><label class="check"><input type="checkbox" [(ngModel)]="u.hasTiles" [ngModelOptions]="{standalone:true}" (change)="onTickChange(u,f,b,'hasTiles')"> টাইলস আছে?</label><label class="check"><input type="checkbox" [(ngModel)]="u.hasBathroomTiles" [ngModelOptions]="{standalone:true}" (change)="onTickChange(u,f,b,'hasBathroomTiles')"> বাথরুম টাইলস আছে?</label><label class="check"><input type="checkbox" [(ngModel)]="u.hasRent" [ngModelOptions]="{standalone:true}" (change)="onTickChange(u,f,b,'hasRent')"> ভাড়া আছে?</label><label class="check"><input type="checkbox" [(ngModel)]="u.hasVacancy" [ngModelOptions]="{standalone:true}" (change)="onTickChange(u,f,b,'hasVacancy')"> ফাঁকা / খালি আছে?</label><label class="check"><input type="checkbox" [(ngModel)]="u.hasOwnerPart" [ngModelOptions]="{standalone:true}" (change)="onTickChange(u,f,b,'hasOwnerPart')"> মালিক + ভাড়া — ২ ভাগ?</label></div>
+ <div class="grid-3 mt" *ngIf="u.hasTiles"><div><label>রুমের টাইলস কেমন?</label><select [(ngModel)]="u.floorFinish" [ngModelOptions]="{standalone:true}"><option value="">-- নির্বাচন --</option><option value="FULL_TILES">পুরোটাই টাইলস</option><option value="PARTIAL_TILES">কিছু অংশ টাইলস</option><option value="NO_TILES">টাইলস নাই</option></select></div></div>
+ <div class="grid-3 mt" *ngIf="u.hasBathroomTiles"><div><label>বাথরুম টাইলস কেমন?</label><select [(ngModel)]="u.bathroomFinish" [ngModelOptions]="{standalone:true}"><option value="">-- নির্বাচন --</option><option value="TILES">টাইলস করা</option><option value="PARTIAL_TILES">কিছু অংশ টাইলস</option><option value="NO_TILES">টাইলস করা না</option></select></div></div>
+ <div class="grid-3 mt" *ngIf="u.hasRent"><div><label>মাসিক ভাড়া</label><input type="number" [(ngModel)]="u.monthlyRent" [ngModelOptions]="{standalone:true}" (input)="calcUnitValuation(u,f,b)"></div><div><label>স্ট্যান্ডার্ড ভাড়া (Auto)</label><input [value]="u.standardMonthlyRent" readonly class="auto"></div></div>
+ <div class="grid-3 mt" *ngIf="u.hasVacancy"><div><label>খালি মাস (০-১২)</label><input type="number" min="0" max="12" [(ngModel)]="u.vacancyMonths" [ngModelOptions]="{standalone:true}" (input)="calcUnitValuation(u,f,b)"></div><div><label>ফাঁকা অংশ (বর্গফুট)</label><input type="number" [(ngModel)]="u.vacantArea" [ngModelOptions]="{standalone:true}" (input)="calcUnitValuation(u,f,b)"></div><div><label class="check"><input type="checkbox" [(ngModel)]="u.isVacant" [ngModelOptions]="{standalone:true}" (change)="calcUnitValuation(u,f,b)"> পুরা ইউনিট ফাঁকা</label></div></div>
+ <div class="grid-3 mt" *ngIf="u.hasOwnerPart"><div><label>মালিক অংশ (বর্গফুট)</label><input type="number" [(ngModel)]="u.ownerPartArea" [ngModelOptions]="{standalone:true}" (input)="calcUnitValuation(u,f,b)"></div><div><label>ভাড়া অংশ (বর্গফুট)</label><input type="number" [(ngModel)]="u.occupierPartArea" [ngModelOptions]="{standalone:true}" (input)="calcUnitValuation(u,f,b)"></div></div>
+ <div class="grid-3 mt"><div><label>ইউনিটের নোট </label><input [(ngModel)]="u.unitNote" [ngModelOptions]="{standalone:true}" placeholder="যেমন: ২ রুম — সামনের দিকে"></div></div>
+ <p class="hint" *ngIf="u.unitType==='PARKING'">পার্কিং এ — শুধু মাপ + (টিক দিলে) ভাড়া — আর কিছু লাগে না।</p>
+ </div>
+ </div>
+ </div>
+ </div>
+ <div class="footer-btn"><button type="button" class="btn-back" (click)="prev()">← আগের ধাপ</button><button type="button" class="btn-next" (click)="next()">পরের ধাপ — জমি + বন্ধক →</button></div>
+ </div>
 
-    <div class="grid-3">
-      <div class="card field"><label>হোল্ডিং নং *</label><input [(ngModel)]="form.holdingNo" [ngModelOptions]="{standalone:true}" placeholder="01-01-100"><small>Auto: Ward-Moholla-Serial</small></div>
-      <div class="card field"><label>পূর্ববর্তী হোল্ডিং নং</label><input [(ngModel)]="form.oldHoldingNo" [ngModelOptions]="{standalone:true}" placeholder="থাকলে লিখুন"></div>
-      <div class="card field"><label>মূল্যায়নের তারিখ *</label><input type="date" [(ngModel)]="form.assessmentDate" [ngModelOptions]="{standalone:true}"></div>
-    </div>
+ <!-- ===== TAB 3 — জমি + বন্ধক ===== -->
+ <div *ngIf="tab==3">
+ <div class="card"><div class="card-title">জমির তথ্য <span class="step">শুধু ভূমি উন্নয়ন কর + নোট</span></div>
+ <div class="grid-2 mt"><div><label>ভূমি উন্নয়ন কর (টাকা) </label><input type="number" [(ngModel)]="land.landDevelopmentTax" [ngModelOptions]="{standalone:true}" placeholder="কত টাকা"></div><div><label>জমির নোট </label><input [(ngModel)]="land.landNote" [ngModelOptions]="{standalone:true}" placeholder="যেমন: পিছনে পুকুর — সামনে ফাঁকা"></div></div>
+ <div class="photo-box mt"><label>জমির ছবি</label><div class="photo-preview" *ngIf="land.landPhoto"><img [src]="land.landPhoto"><button type="button" class="btn-del small" (click)="removePhoto('LAND')">X ছবি বাদ</button></div><div class="photo-btns" *ngIf="!land.landPhoto"><button type="button" class="btn-cam" (click)="openCamera('LAND')"> Camera দিয়ে তুলুন</button><label class="btn-gal"> Gallery / File<input type="file" accept="image/*" (change)="onFilePhoto($event,'LAND')" hidden></label></div></div>
+ </div>
+ <div class="card"><div class="card-title">বন্ধকী ঋণ <span class="step">Mortgage — আগের মতো — {{mortgages.length}} টা</span></div>
+ <button type="button" class="btn-add" (click)="addMortgage()">+ বন্ধক যোগ করুন</button>
+ <div class="person-list" *ngIf="mortgages.length"><div class="person-card" *ngFor="let m of mortgages; let i=index">
+ <div class="grid-4"><div><label>ঋণদাতার ধরন</label><select [(ngModel)]="m.lenderKind" [ngModelOptions]="{standalone:true}"><option value="">-- নির্বাচন --</option><option *ngFor="let l of lenderKinds" [value]="l.code">{{l.nameBn||l.name}}</option></select></div><div><label>ঋণদাতার নাম</label><input [(ngModel)]="m.lenderName" [ngModelOptions]="{standalone:true}" placeholder="ব্যাংক / BHBFC"></div><div><label>ঋণের পরিমাণ</label><input type="number" [(ngModel)]="m.loanAmount" [ngModelOptions]="{standalone:true}" (input)="calcInterest(m)"></div><div><label>বাৎসরিক সুদ</label><input type="number" [(ngModel)]="m.annualInterest" [ngModelOptions]="{standalone:true}" (input)="calcInterest(m)"></div></div>
+ <div class="grid-4 mt"><div><label>সুদের হার % (Auto)</label><input [value]="m.interestRate" readonly class="auto"></div><div><label class="check"><input type="checkbox" [(ngModel)]="m.isCommercial" [ngModelOptions]="{standalone:true}" (change)="onCommercialToggle(m)"> বাণিজ্যিক (১/৪ অংশ বাদ যাবে)</label></div><div><label>ব্যবসার ধরন</label><input [(ngModel)]="m.businessType" [ngModelOptions]="{standalone:true}" placeholder="হোটেল / হাসপাতাল / অফিস"></div><div><label>বন্ধকের নোট </label><input [(ngModel)]="m.note" [ngModelOptions]="{standalone:true}" placeholder="থাকলে লিখুন"></div></div>
+ <div class="commercial-box" *ngIf="m.isCommercial"><div class="commercial-head">বাণিজ্যিক তথ্য</div><div class="grid-4 mt"><div><label>মাসিক বাণিজ্যিক আয়</label><input type="number" [(ngModel)]="m.monthlyCommercialIncome" [ngModelOptions]="{standalone:true}"></div><div><label>ট্রেড লাইসেন্স নং</label><input [(ngModel)]="m.tradeLicenseNo" [ngModelOptions]="{standalone:true}"></div><div><label>Valid From</label><input type="date" [(ngModel)]="m.validFrom" [ngModelOptions]="{standalone:true}"></div><div><label>Valid To</label><input type="date" [(ngModel)]="m.validTo" [ngModelOptions]="{standalone:true}"></div></div></div>
+ <div class="row-btn mt"><button type="button" class="btn-del" (click)="removeMortgage(i)">বাদ দিন X</button></div>
+ </div></div>
+ <p class="hint" *ngIf="!mortgages.length">বন্ধক না থাকলে এই ধাপ খালি রেখে পরের ধাপে যান</p>
+ </div>
+ <div class="footer-btn"><button type="button" class="btn-back" (click)="prev()">← আগের ধাপ</button><button type="button" class="btn-next" (click)="next()">পরের ধাপ — দেখে নিন →</button></div>
+ </div>
 
-    <div class="card">
-      <div class="card-title">অবস্থান <span class="step">Circle — Ward — Moholla — Road</span></div>
-      <div class="grid-4">
-        <div *ngIf="hasCircle"><label>সার্কেল</label><select [(ngModel)]="form.circleNodeId" [ngModelOptions]="{standalone:true}" (change)="onCircleChange()"><option value="">-- সার্কেল --</option><option *ngFor="let c of circles" [value]="c.id">{{c.nameBn||c.name}}</option></select></div>
-        <div><label>ওয়ার্ড *</label><select [(ngModel)]="form.wardNodeId" [ngModelOptions]="{standalone:true}" (change)="onWardChange()"><option value="">-- নির্বাচন --</option><option *ngFor="let w of wards" [value]="w.id">{{w.nameBn||w.nameEn||w.name}}</option></select></div>
-        <div><label>মহল্লা *</label><select [(ngModel)]="form.mohollaId" [ngModelOptions]="{standalone:true}" (change)="onMohollaChange()"><option value="">-- মহল্লা --</option><option *ngFor="let m of mohollas" [value]="m.id">{{m.nameBn||m.name}}</option></select></div>
-        <div><label>রাস্তা *</label><select [(ngModel)]="form.roadNodeId" [ngModelOptions]="{standalone:true}"><option value="">-- রাস্তা --</option><option *ngFor="let r of roads" [value]="r.id">{{r.nameBn||r.name}}</option></select></div>
-      </div>
-    </div>
+ <!-- ===== TAB 4 — দেখে নিন + Save ===== -->
+ <div *ngIf="tab==4">
+ <div class="card"><div class="card-title">দেখে নিন</div>
+ <p><b>হোল্ডিং:</b> {{form.holdingNo}} — <b>ওয়ার্ড:</b> {{form.wardNodeId}} — <b>মোট NAV:</b> ৳ {{getTotalEstimatedNav() | number}} — <b>মোট আয়তন:</b> {{getTotalArea() | number}} বর্গফুট</p>
+ <p><b>জমি:</b> ভূমি উন্নয়ন কর ৳ {{land.landDevelopmentTax || 0 | number}} <span *ngIf="land.landNote">— {{land.landNote}}</span></p>
+ <div class="preview-list" *ngFor="let b of buildings"><b> {{b.buildingName}}</b> — NAV ৳ {{getBuildingNav(b) | number}}<div *ngFor="let f of b.floors">— {{f.floorName}}: <span *ngFor="let u of f.units">{{u.unitName}} ({{u.totalArea||0}} বর্গফুট, NAV ৳ {{u.estimatedNav | number}}); </span></div></div>
+ </div>
+ <div class="footer-btn"><button type="button" class="btn-back" (click)="prev()">← আগের ধাপ</button><button type="button" class="btn-save" (click)="save()" [disabled]="saving">{{saving ? 'Saving...' : '✓ Save করুন'}}</button></div>
+ </div>
 
-    <div class="card">
-      <div class="card-title">হোল্ডিং তথ্য</div>
-      <div class="grid-4">
-        <div><label>হোল্ডিং টাইপ *</label><select [(ngModel)]="form.holdingType" [ngModelOptions]="{standalone:true}"><option value="">-- নির্বাচন --</option><option *ngFor="let t of holdingTypes" [value]="t.code">{{t.nameBn||t.name}}</option></select></div>
-        <div><label>হোল্ডিং ব্যবহার</label><select [(ngModel)]="form.holdingUse" [ngModelOptions]="{standalone:true}"><option value="">-- নির্বাচন --</option><option *ngFor="let u of holdingUses" [value]="u.code">{{u.nameBn||u.name}}</option></select></div>
-        <div><label>করদাতার ধরন</label><select [(ngModel)]="form.taxpayerType" [ngModelOptions]="{standalone:true}"><option value="">-- নির্বাচন --</option><option *ngFor="let t of taxpayerTypes" [value]="t.code">{{t.nameBn||t.name}}</option></select></div>
-        <div><label>মূল্যায়নের ধরন *</label><select [(ngModel)]="form.assessmentType" [ngModelOptions]="{standalone:true}"><option value="">-- নির্বাচন --</option><option *ngFor="let a of assessmentTypes" [value]="a.code">{{a.nameBn||a.name}}</option></select></div>
-      </div>
-      <label class="mt">ঠিকানা</label><textarea [(ngModel)]="form.addressText" [ngModelOptions]="{standalone:true}" placeholder="বিস্তারিত ঠিকানা লিখুন..."></textarea>
-    </div>
-
-    <!-- মালিক — আলাদা Card -->
-    <div class="card owner-card">
-      <div class="card-title">মালিকের তথ্য <span class="step">মালিক {{owners.length}} জন</span></div>
-      <button type="button" class="btn-add" (click)="addOwner('MALIK')">+ মালিক যোগ করুন</button>
-      <div class="person-list" *ngIf="owners.length; else noMalik">
-        <div class="person-card" *ngFor="let o of owners; let i=index">
-          <div class="person-top">
-            <span class="avatar">{{(o.displayName||'ম').charAt(0)}}</span>
-            <div class="flex1">
-              <div class="search-box small"><input [(ngModel)]="o.query" [ngModelOptions]="{standalone:true}" (input)="searchOwnerCitizen(i,'MALIK')" placeholder="মালিকের নাম / মোবাইল / NID লিখুন"></div>
-              <div class="result-list mini" *ngIf="ownerSearchIndex==i && ownerSearchKind=='MALIK'">
-                <button type="button" *ngFor="let c of ownerResults" (click)="selectOwnerCitizen(c,i,'MALIK')"><b>{{c.fullName||c.nameBn}}</b><small>{{c.mobile}} — {{c.nid||''}}</small></button>
-              </div>
-              <div class="picked" *ngIf="o.displayName">{{o.displayName}}</div>
-            </div>
-            <button type="button" class="btn-del" (click)="removeOwner(i,'MALIK')">X</button>
-          </div>
-          <div class="grid-3 mt">
-            <div><label>মালিকের ধরন</label><select [(ngModel)]="o.ownershipKind" [ngModelOptions]="{standalone:true}"><option value="MALIK">MALIK</option><option *ngFor="let k of ownershipKinds" [value]="k.code">{{k.nameBn||k.name}}</option></select></div>
-            <div><label>মালিকের ভাগ %</label><input type="number" [(ngModel)]="o.sharePercent" [ngModelOptions]="{standalone:true}" placeholder="100"></div>
-            <div><label class="check"><input type="checkbox" [(ngModel)]="o.isPrimary" [ngModelOptions]="{standalone:true}"> প্রধান মালিক</label></div>
-          </div>
-          <div class="grid-3 mt">
-            <div><label>Share Note</label><input [(ngModel)]="o.shareNote" [ngModelOptions]="{standalone:true}" placeholder="থাকলে লিখুন"></div>
-            <div><label>Valid From</label><input type="date" [(ngModel)]="o.validFrom" [ngModelOptions]="{standalone:true}"></div>
-            <div><label>Valid To</label><input type="date" [(ngModel)]="o.validTo" [ngModelOptions]="{standalone:true}"></div>
-          </div>
-          <div class="photo-box">
-            <label>মালিকের ছবি</label>
-            <div class="photo-preview" *ngIf="o.photo"><img [src]="o.photo"><button type="button" class="btn-del small" (click)="removePhoto('OWNER',i)">X ছবি বাদ</button></div>
-            <div class="photo-btns" *ngIf="!o.photo">
-              <button type="button" class="btn-cam" (click)="openCamera('OWNER',i)">📸 Camera দিয়ে তুলুন</button>
-              <label class="btn-gal">🖼 Gallery / File<input type="file" accept="image/*" (change)="onFilePhoto($event,'OWNER',i)" hidden></label>
-            </div>
-            <small *ngIf="!o.photo">মালিকের একটি ছবি তুলুন — Camera সরাসরি খুলবে</small>
-            <small *ngIf="o.photo">✅ Document Service e Upload hoyeche</small>
-          </div>
-        </div>
-      </div>
-      <ng-template #noMalik><p class="empty">এখনো মালিক যোগ করা হয় নাই — উপরে + মালিক যোগ করুন</p></ng-template>
-    </div>
-
-    <!-- ভাড়াটিয়া — আলাদা Card -->
-    <div class="card tenant-card">
-      <div class="card-title">ভাড়াটিয়ার তথ্য <span class="step tenant-step">ভাড়াটিয়া {{tenants.length}} জন</span></div>
-      <button type="button" class="btn-add tenant-btn" (click)="addOwner('VARATIA')">+ ভাড়াটিয়া যোগ করুন</button>
-      <div class="person-list" *ngIf="tenants.length; else noVaratia">
-        <div class="person-card tenant" *ngFor="let o of tenants; let i=index">
-          <div class="person-top">
-            <span class="avatar tenant">{{(o.displayName||'ভ').charAt(0)}}</span>
-            <div class="flex1">
-              <div class="search-box small"><input [(ngModel)]="o.query" [ngModelOptions]="{standalone:true}" (input)="searchOwnerCitizen(i,'VARATIA')" placeholder="ভাড়াটিয়ার নাম / মোবাইল / NID লিখুন"></div>
-              <div class="result-list mini" *ngIf="ownerSearchIndex==i && ownerSearchKind=='VARATIA'">
-                <button type="button" *ngFor="let c of ownerResults" (click)="selectOwnerCitizen(c,i,'VARATIA')"><b>{{c.fullName||c.nameBn}}</b><small>{{c.mobile}} — {{c.nid||''}}</small></button>
-              </div>
-              <div class="picked" *ngIf="o.displayName">{{o.displayName}}</div>
-            </div>
-            <button type="button" class="btn-del" (click)="removeOwner(i,'VARATIA')">X</button>
-          </div>
-          <div class="grid-3 mt">
-            <div><label>ভাড়াটিয়ার ধরন</label><select [(ngModel)]="o.ownershipKind" [ngModelOptions]="{standalone:true}"><option value="VARATIA">VARATIA</option><option *ngFor="let k of ownershipKinds" [value]="k.code">{{k.nameBn||k.name}}</option></select></div>
-            <div><label>ভাড়াটিয়ার ভাগ %</label><input type="number" [(ngModel)]="o.sharePercent" [ngModelOptions]="{standalone:true}" placeholder="100"></div>
-            <div><label class="check"><input type="checkbox" [(ngModel)]="o.isPrimary" [ngModelOptions]="{standalone:true}"> প্রধান ভাড়াটিয়া</label></div>
-          </div>
-          <div class="grid-3 mt">
-            <div><label>Share Note</label><input [(ngModel)]="o.shareNote" [ngModelOptions]="{standalone:true}" placeholder="থাকলে লিখুন"></div>
-            <div><label>Valid From</label><input type="date" [(ngModel)]="o.validFrom" [ngModelOptions]="{standalone:true}"></div>
-            <div><label>Valid To</label><input type="date" [(ngModel)]="o.validTo" [ngModelOptions]="{standalone:true}"></div>
-          </div>
-          <div class="photo-box">
-            <label>ভাড়াটিয়ার ছবি</label>
-            <div class="photo-preview" *ngIf="o.photo"><img [src]="o.photo"><button type="button" class="btn-del small" (click)="removePhoto('TENANT',i)">X ছবি বাদ</button></div>
-            <div class="photo-btns" *ngIf="!o.photo">
-              <button type="button" class="btn-cam" (click)="openCamera('TENANT',i)">📸 Camera দিয়ে তুলুন</button>
-              <label class="btn-gal">🖼 Gallery / File<input type="file" accept="image/*" (change)="onFilePhoto($event,'TENANT',i)" hidden></label>
-            </div>
-            <small *ngIf="o.photo">✅ Document Service e Upload hoyeche</small>
-          </div>
-        </div>
-      </div>
-      <ng-template #noVaratia><p class="empty">এখনো ভাড়াটিয়া যোগ করা হয় নাই — উপরে + ভাড়াটিয়া যোগ করুন</p></ng-template>
-    </div>
-    <div class="footer-btn"><button type="button" class="btn-next" (click)="next()">পরের ধাপ — ভবন</button></div>
-  </div>
-
-  <!-- ========== TAB 2 — ভবন ========== -->
-  <div *ngIf="tab==2">
-    <button type="button" class="btn-add" (click)="addStructure()">+ ভবন যোগ করুন</button>
-    <p class="hint">একটি হোল্ডিংয়ে একাধিক ভবন থাকতে পারে — প্রতিটি ভবনের তথ্য আলাদা Block এ যাবে</p>
-    <div class="card building" *ngFor="let s of structures; let i=index">
-      <div class="card-title">ভবন {{i+1}} <button type="button" class="btn-del" (click)="removeStructure(i)">ভবন বাদ দিন X</button></div>
-      <div class="grid-4">
-        <div><label>ভবনের ধরন *</label><select [(ngModel)]="s.buildingKind" [ngModelOptions]="{standalone:true}"><option value="">-- Setup থেকে আসবে --</option><option *ngFor="let b of buildingKinds" [value]="b.code">{{b.nameBn||b.name}}</option></select></div>
-        <div><label>কাঠামো *</label><select [(ngModel)]="s.constructionKind" [ngModelOptions]="{standalone:true}"><option value="">-- Setup থেকে আসবে --</option><option *ngFor="let c of constructionKinds" [value]="c.code">{{c.nameBn||c.name}}</option></select></div>
-        <div><label>ব্যবহার *</label><select [(ngModel)]="s.useKind" [ngModelOptions]="{standalone:true}"><option value="">-- Setup থেকে আসবে --</option><option *ngFor="let u of useKinds" [value]="u.code">{{u.nameBn||u.name}}</option></select></div>
-        <div><label>ভাড়া / দখল *</label><select [(ngModel)]="s.occupancyType" [ngModelOptions]="{standalone:true}"><option value="">-- Setup থেকে আসবে --</option><option *ngFor="let o of occupancyTypes" [value]="o.code">{{o.nameBn||o.name}}</option></select></div>
-      </div>
-      <div class="grid-4 mt">
-        <div><label>বসবাসকারীর অবস্থা *</label><select [(ngModel)]="s.occupantStatus" [ngModelOptions]="{standalone:true}"><option value="">-- নির্বাচন --</option><option value="MALIK">মালিক</option><option value="VARATIA">ভাড়াটিয়া</option></select></div>
-        <div><label>কক্ষের সংখ্যা</label><input type="number" [(ngModel)]="s.roomCount" [ngModelOptions]="{standalone:true}" placeholder="যেমন: 5"></div>
-        <div><label>সিঁড়ি — সংখ্যা / বিবরণ</label><input [(ngModel)]="s.staircase" [ngModelOptions]="{standalone:true}" placeholder="যেমন: ১টা / ভিতরে + বাইরে"></div>
-        <div><label>বর্তমান অবস্থা</label><input [(ngModel)]="s.currentCondition" [ngModelOptions]="{standalone:true}" placeholder="যেমন: ভালো / মেরামত দরকার"></div>
-      </div>
-      <div class="grid-4 mt">
-        <div><label>বারান্দার অবস্থা — খোলা / বন্ধ</label><select [(ngModel)]="s.verandaStatus" [ngModelOptions]="{standalone:true}"><option value="">-- নির্বাচন --</option><option value="KHOLA">খোলা</option><option value="BONDHO">বন্ধ</option></select></div>
-        <div><label>ইমারতের বয়স — বছর</label><input type="number" [(ngModel)]="s.ageYears" [ngModelOptions]="{standalone:true}" placeholder="বছর"></div>
-        <div><label>স্নান কক্ষ / বাথরুম</label><input type="number" [(ngModel)]="s.bathroomCount" [ngModelOptions]="{standalone:true}" placeholder="সংখ্যা"></div>
-        <div><label>তলার সংখ্যা</label><input type="number" [(ngModel)]="s.floorCount" [ngModelOptions]="{standalone:true}" (input)="calcArea(s)" placeholder="মোট তলা"></div>
-      </div>
-      <div class="grid-4 mt">
-        <div><label>ভবনের দৈর্ঘ্য — ফুট</label><input type="number" [(ngModel)]="s.lengthFt" [ngModelOptions]="{standalone:true}" (input)="calcArea(s)"></div>
-        <div><label>ভবনের প্রস্থ — ফুট</label><input type="number" [(ngModel)]="s.widthFt" [ngModelOptions]="{standalone:true}" (input)="calcArea(s)"></div>
-        <div><label>মেঝের মোট আয়তন — বর্গফুট (Auto)</label><input [value]="s.totalFloorArea" readonly class="auto"></div>
-        <div><label>নির্মাণ ব্যয় / প্রতি বর্গফুট</label><input type="number" [(ngModel)]="s.costPerSqft" [ngModelOptions]="{standalone:true}" (input)="calcArea(s)"></div>
-      </div>
-      <div class="grid-4 mt">
-        <div><label>সর্বমোট নির্মাণ ব্যয় (Auto)</label><input [value]="s.totalConstructionCost" readonly class="auto"><small>সূত্র: আয়তন × প্রতি বর্গফুট</small></div>
-        <div><label>মাসিক ভাড়া — (ক)</label><input type="number" [(ngModel)]="s.monthlyRent" [ngModelOptions]="{standalone:true}"></div>
-        <div><label>সম্ভাব্য বাৎসরিক ভাড়া — (খ)</label><input type="number" [(ngModel)]="s.probableAnnualRent" [ngModelOptions]="{standalone:true}"></div>
-        <div><label>দখল অংশ আয়তন</label><input type="number" [(ngModel)]="s.ownerPartArea" [ngModelOptions]="{standalone:true}"></div>
-      </div>
-      <div class="grid-4 mt"><div><label>ভাড়া অংশ আয়তন</label><input type="number" [(ngModel)]="s.occupierPartArea" [ngModelOptions]="{standalone:true}"></div></div>
-      <div class="photo-box mt">
-        <label>ভবন / জায়গার ছবি *</label>
-        <div class="photo-preview big" *ngIf="s.photo"><img [src]="s.photo"><button type="button" class="btn-del small" (click)="removePhoto('BUILDING',i)">X ছবি বাদ</button></div>
-        <div class="photo-btns" *ngIf="!s.photo">
-          <button type="button" class="btn-cam" (click)="openCamera('BUILDING',i)">📸 Camera দিয়ে ভবনের ছবি তুলুন</button>
-          <label class="btn-gal">🖼 Gallery / File<input type="file" accept="image/*" (change)="onFilePhoto($event,'BUILDING',i)" hidden></label>
-        </div>
-        <small *ngIf="s.photo">✅ Document Service e Upload hoyeche</small>
-      </div>
-    </div>
-    <div class="footer-btn"><button type="button" class="btn-back" (click)="prev()">আগের ধাপ</button><button type="button" class="btn-next" (click)="next()">পরের ধাপ</button></div>
-  </div>
-
-  <!-- ========== TAB 3 — জমি + বন্ধক ========== -->
-  <div *ngIf="tab==3">
-    <div class="card"><div class="card-title">জমি <span class="step">খালি জমির তথ্য</span></div>
-      <p class="hint">খালি জমির আয়তন (বর্গফুট) — নির্মাণবিহীন মোট জমির আয়তন। কাঠা / শতক e লিখবেন — বর্গফুট Auto আসবে। প্রতি ইউনিট জমির দাম এখানে লাগবে না।</p>
-      <div class="grid-4 mt">
-        <div><label>মোট জমি — কাঠা</label><input type="number" [(ngModel)]="land.totalKatha" [ngModelOptions]="{standalone:true}" (input)="calcLand()" placeholder="যেমন: 5"></div>
-        <div><label>মোট জমি — শতক</label><input type="number" [(ngModel)]="land.totalShotok" [ngModelOptions]="{standalone:true}" (input)="calcLand()" placeholder="যেমন: 10"></div>
-        <div><label>মোট জমি — বর্গফুট (Auto)</label><input [value]="land.totalSqft" readonly class="auto" placeholder="Auto"></div>
-        <div><label>ভূমি উন্নয়ন কর (টাকা)</label><input type="number" [(ngModel)]="land.landDevelopmentTax" [ngModelOptions]="{standalone:true}" placeholder="টাকায়"></div>
-      </div>
-      <div class="grid-4 mt">
-        <div><label>খালি জমি — কাঠা *</label><input type="number" [(ngModel)]="land.vacantKatha" [ngModelOptions]="{standalone:true}" (input)="calcLand()" placeholder="যেমন: 2"></div>
-        <div><label>খালি জমি — শতক *</label><input type="number" [(ngModel)]="land.vacantShotok" [ngModelOptions]="{standalone:true}" (input)="calcLand()" placeholder="যেমন: 5"></div>
-        <div><label>খালি জমির আয়তন — বর্গফুট (Auto)</label><input [value]="land.vacantSqft" readonly class="auto" placeholder="Auto"></div>
-        <div><label>হিসাব</label><input value="1 কাঠা = 720 বর্গফুট | 1 শতক = 435.6 বর্গফুট" readonly class="auto"></div>
-      </div>
-      <div class="photo-box mt">
-        <label>জমির ছবি</label>
-        <div class="photo-preview big" *ngIf="land.landPhoto"><img [src]="land.landPhoto"><button type="button" class="btn-del small" (click)="removePhoto('LAND')">X ছবি বাদ</button></div>
-        <div class="photo-btns" *ngIf="!land.landPhoto">
-          <button type="button" class="btn-cam" (click)="openCamera('LAND')">📸 Camera দিয়ে জমির ছবি তুলুন</button>
-          <label class="btn-gal">🖼 Gallery / File<input type="file" accept="image/*" (change)="onFilePhoto($event,'LAND')" hidden></label>
-        </div>
-        <small *ngIf="land.landPhoto">✅ Document Service e Upload hoyeche</small>
-      </div>
-    </div>
-
-    <div class="card"><div class="card-title">বন্ধক / ঋণ <button type="button" class="btn-add small" (click)="addMortgage()">+ যোগ করুন</button></div>
-      <div class="person-card" *ngFor="let m of mortgages; let i=index">
-        <div class="grid-4">
-          <div><label>ঋণদাতার ধরন * <small>— Setup থেকে আসবে</small></label><select [(ngModel)]="m.lenderKind" [ngModelOptions]="{standalone:true}"><option value="">-- Setup থেকে Select করেন --</option><option *ngFor="let l of lenderKinds" [value]="l.code">{{l.nameBn||l.name}}</option></select></div>
-          <div><label>ব্যাংক / প্রতিষ্ঠানের নাম</label><input [(ngModel)]="m.lenderName" [ngModelOptions]="{standalone:true}" placeholder="যেমন: Sonali Bank, Birampur"></div>
-          <div><label>ঋণের পরিমাণ (টাকা) *</label><input type="number" [(ngModel)]="m.loanAmount" [ngModelOptions]="{standalone:true}" (input)="calcInterest(m)" placeholder="টাকায় — যেমন: 500000"></div>
-          <div><label>বাৎসরিক সুদ (টাকা) *</label><input type="number" [(ngModel)]="m.annualInterest" [ngModelOptions]="{standalone:true}" (input)="calcInterest(m)" placeholder="টাকায় — বছরে কত সুদ দেন"></div>
-        </div>
-        <div class="grid-4 mt">
-          <div><label>সুদের হার % (Auto)</label><input [value]="m.interestRate" readonly class="auto" placeholder="Auto — (সুদ / ঋণ) × 100"></div>
-          <div><label class="check"><input type="checkbox" [(ngModel)]="m.isCommercial" [ngModelOptions]="{standalone:true}" (change)="onCommercialToggle(m)"> বাণিজ্যিক ঋণ — ব্যবসার জন্য নেওয়া?</label><small *ngIf="!m.isCommercial">Tick না দিলে = বাসার / জমির জন্য সাধারণ ঋণ</small><small *ngIf="m.isCommercial">Tick দিলে = ব্যবসার জন্য — নিচের ৩ টা ফিল্ড খুলবে</small></div>
-          <div><label>Valid From</label><input type="date" [(ngModel)]="m.validFrom" [ngModelOptions]="{standalone:true}"></div>
-          <div><label>Valid To</label><input type="date" [(ngModel)]="m.validTo" [ngModelOptions]="{standalone:true}"></div>
-        </div>
-        <div class="commercial-box" *ngIf="m.isCommercial">
-          <div class="commercial-head">🏪 বাণিজ্যিক ঋণের অতিরিক্ত তথ্য</div>
-          <div class="grid-3 mt">
-            <div><label>ব্যবসার ধরন *</label><select [(ngModel)]="m.businessType" [ngModelOptions]="{standalone:true}"><option value="">-- Select --</option><option value="DOKAN">দোকান</option><option value="GODOWN">গোডাউন</option><option value="FACTORY">ফ্যাক্টরি / কারখানা</option><option value="HOTEL">হোটেল / রেস্টুরেন্ট</option><option value="OTHER">অন্যান্য</option></select></div>
-            <div><label>মাসিক বাণিজ্যিক আয় (টাকা)</label><input type="number" [(ngModel)]="m.monthlyCommercialIncome" [ngModelOptions]="{standalone:true}" placeholder="টাকায়"></div>
-            <div><label>ট্রেড লাইসেন্স নং</label><input [(ngModel)]="m.tradeLicenseNo" [ngModelOptions]="{standalone:true}" placeholder="থাকলে লিখুন"></div>
-          </div>
-        </div>
-        <button type="button" class="btn-del mt" (click)="removeMortgage(i)">X বাদ দিন</button>
-      </div>
-      <p class="empty" *ngIf="!mortgages.length">এখনো বন্ধক যোগ করা হয় নাই — উপরে + যোগ করুন</p>
-    </div>
-    <div class="footer-btn"><button type="button" class="btn-back" (click)="prev()">আগের ধাপ</button><button type="button" class="btn-next" (click)="next()">Preview</button></div>
-  </div>
-
-  <!-- ========== TAB 4 — Preview + Save ========== -->
-  <div *ngIf="tab==4">
-    <div class="card preview">
-      <div class="card-title">Preview</div>
-      <div class="preview-grid">
-        <div><small>করদাতা</small><b>{{selectedCitizen?.fullName||selectedCitizen?.nameBn||'-'}}</b></div>
-        <div><small>হোল্ডিং</small><b>{{form.holdingNo||'-'}}</b></div>
-        <div><small>মালিক</small><b>{{owners.length}} জন</b></div>
-        <div><small>ভাড়াটিয়া</small><b>{{tenants.length}} জন</b></div>
-        <div><small>ভবন</small><b>{{structures.length}} টা</b></div>
-        <div><small>বন্ধক</small><b>{{mortgages.length}} টা</b></div>
-        <div><small>মোট জমি</small><b>{{land.totalSqft||'-'}} বর্গফুট</b></div>
-        <div><small>খালি জমি</small><b>{{land.vacantSqft||'-'}} বর্গফুট ({{land.vacantKatha||0}} কাঠা {{land.vacantShotok||0}} শতক)</b></div>
-        <div><small>ছবি</small><b>{{uploadedPhotos.length}} টা</b></div>
-      </div>
-      <p class="hint">Save করলে সব টেবিলে একসাথে যাবে। Calculation Step-3 এ হবে।</p>
-    </div>
-    <div class="footer-btn"><button type="button" class="btn-back" (click)="prev()">আগের ধাপ</button><button type="button" class="btn-save" [disabled]="saving" (click)="save()">{{saving ? 'Save হচ্ছে...' : 'Save করুন'}}</button></div>
-  </div>
-
-  <!-- 📸 CAMERA MODAL -->
-  <div class="camera-modal" *ngIf="showCamera">
-    <div class="camera-box">
-      <h3>📸 Camera — ছবি তুলুন</h3>
-      <video #cameraVideo autoplay playsinline></video>
-      <canvas #cameraCanvas hidden></canvas>
-      <div class="camera-btns"><button type="button" class="btn-save" (click)="capturePhoto()">📸 Capture</button><button type="button" class="btn-back" (click)="closeCamera()">বন্ধ করুন</button></div>
-      <p class="hint">Mobile এ Camera সরাসরি খুলবে — Laptop এ Webcam খুলবে</p>
-    </div>
-  </div>
-</div>
+ <div class="camera-modal" *ngIf="showCamera"><div class="camera-box"><h3>Camera</h3><video #cameraVideo autoplay playsinline></video><canvas #cameraCanvas hidden></canvas><div class="camera-btns"><button type="button" class="btn-save" (click)="capturePhoto()"> Capture</button><button type="button" class="btn-back" (click)="closeCamera()">বন্ধ করুন</button></div></div></div>
+ </div><!-- /entry-scroll -->
+</div><!-- /entry-wrap -->
 
 <style>
 *{box-sizing:border-box}
-.entry-wrap{max-width:1120px;margin:0 auto;padding:16px;background:#f2f4f3;border-radius:18px;font-family:'Hind Siliguri',system-ui,sans-serif}
-.header{background:#fff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.05);margin-bottom:14px}
-.header-top{display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:#f8faf8;border-bottom:1px solid #eef0ef}
-.muni{display:flex;gap:8px;align-items:center;font-size:12px;font-weight:800;letter-spacing:1px;color:#0f3d2e}
-.muni-dot{width:9px;height:9px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 4px #dcfce7}
-.sep{color:#d1d5db}
-.muni-sub{color:#6b7280;font-weight:600;letter-spacing:.3px}
-.header-user{display:flex;gap:10px;align-items:center}
-.user-info{text-align:right}
-.user-info b{display:block;font-size:13px;line-height:1.2}
-.user-info small{color:#6b7280;font-size:11px}
-.user-av{width:36px;height:36px;border-radius:50%;background:#0f3d2e;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
-.header-main{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:18px 20px 16px;border-left:6px solid #0f7a4a}
-.header-main h1{margin:0;font-size:27px;line-height:1.15;color:#111827}
-.header-main p{margin:7px 0 0;color:#6b7280;font-size:13.5px}
-.header-status{min-width:180px}
-.status-box{display:flex;justify-content:space-between;align-items:center;background:#f0fdf4;border:1px solid #bbf7d0;padding:9px 12px;border-radius:10px;font-weight:800;font-size:13px;color:#065f46}
-.status-box small{font-weight:700;opacity:.8}
-.status-box.ok{background:#ecfdf5}
-.progress{height:6px;background:#e5e7eb;border-radius:20px;margin-top:8px;overflow:hidden}
-.progress .bar{height:100%;background:linear-gradient(90deg,#0f7a4a,#22c55e);border-radius:20px;transition:width .3s}
-.alert-ok{background:#e6f9ee;border:1px solid #b8eecb;color:#0f7a4a;padding:12px 16px;border-radius:10px;margin-bottom:12px;font-weight:600}
-.stepper{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-.stepper button{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:13px;display:flex;gap:11px;align-items:center;cursor:pointer;text-align:left;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.03)}
-.stepper button.active{border-color:#0f7a4a;box-shadow:0 0 0 3px #dcfce7;background:#f0fdf4}
-.stepper button.done{border-color:#a7f3d0}
-.stepper .n{width:38px;height:38px;border-radius:11px;background:#eef2f1;color:#0f3d2e;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0}
-.stepper button.active .n{background:#0f7a4a;color:#fff}
-.stepper small{display:block;color:#888;font-size:11px}
-.stepper em{position:absolute;right:10px;top:8px;background:#0f7a4a;color:#fff;width:19px;height:19px;border-radius:50%;font-size:11px;display:flex;align-items:center;justify-content:center;font-style:normal}
-.card{background:#fff;border:1px solid #eef0ef;border-radius:16px;padding:18px;margin-bottom:12px;box-shadow:0 4px 14px rgba(0,0,0,.03)}
-.card.hero{border-color:#d1fae5;background:linear-gradient(180deg,#f8fdfa,#fff)}
-.card.field{margin-bottom:0}
-.card-title{font-weight:800;font-size:15px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
-.step{background:#ecfdf5;color:#065f46;font-size:11px;padding:4px 9px;border-radius:20px;font-weight:700}
-.req{color:#dc2626}
-.search-box{display:flex;align-items:center;border:1px solid #dfe3e1;border-radius:11px;padding:4px;background:#fff}
-.search-box.small{padding:2px}
-.search-box input{border:0;outline:none;width:100%;font-size:14px;padding:10px 12px;background:transparent}
-.search-box:focus-within{border-color:#0f7a4a;box-shadow:0 0 0 3px #dcfce7}
-.result-list{margin-top:8px;border:1px solid #eee;border-radius:11px;overflow:hidden}
-.result-list button{width:100%;display:flex;gap:10px;align-items:center;padding:11px 12px;background:#fff;border:0;border-bottom:1px solid #f5f5f5;cursor:pointer;text-align:left}
-.result-list button:hover{background:#f0fdf4}
-.result-list button small{display:block;color:#888}
-.pick{margin-left:auto;color:#0f7a4a;font-weight:700;font-size:12px}
-.result-list.mini{max-height:180px;overflow:auto}
-.avatar{width:38px;height:38px;border-radius:50%;background:#0f3d2e;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
-.avatar.big{width:54px;height:54px;font-size:20px}
-.avatar.tenant{background:#4c1d95}
-.selected-card{display:flex;gap:14px;align-items:center;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:14px;margin-top:12px}
-.selected-card h3{margin:0;font-size:17px}
-.selected-card p{margin:4px 0 0;color:#555;font-size:13px}
-.chip-ok{margin-left:auto;background:#0f7a4a;color:#fff;padding:7px 12px;border-radius:20px;font-size:12px;font-weight:700;white-space:nowrap}
-.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
-.grid-4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px}
-.grid-3>div,.grid-4>div{display:flex;flex-direction:column;gap:5px}
-.grid-3 label,.grid-4 label,.card>label{font-size:12px;color:#4b5563;font-weight:700}
-.grid-3 input,.grid-4 input,.grid-3 select,.grid-4 select,.card textarea,.card input{padding:11px;border:1px solid #dfe3e1;border-radius:10px;outline:none;width:100%;background:#fff}
-.grid-3 input:focus,.grid-4 input:focus,.grid-3 select:focus,.grid-4 select:focus,.card textarea:focus{border-color:#0f7a4a;box-shadow:0 0 0 3px #dcfce7}
-.auto{background:#f7f7f7}
-.mt{margin-top:12px}
-.flex1{flex:1}
-.hint{font-size:12px;color:#888}
-.empty{color:#999;font-size:13px;text-align:center;padding:14px}
-.owner-card{border-left:5px solid #0f7a4a}
-.tenant-card{border-left:5px solid #6d28d9;background:#fdfaff}
-.tenant-step{background:#ede9fe!important;color:#5b21b6!important}
-.tenant-btn{background:#6d28d9!important;box-shadow:0 4px 12px rgba(109,40,217,.25)!important}
-.btn-add{background:#0f7a4a;color:#fff;border:0;padding:11px 16px;border-radius:9px;cursor:pointer;font-weight:700;box-shadow:0 4px 12px rgba(15,122,74,.22)}
-.btn-add.small{padding:8px 12px;font-size:12px}
-.person-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
-.person-card{border:1px solid #eef0ef;border-radius:13px;padding:14px;background:#fbfcfb}
-.person-card.tenant{border-color:#ddd6fe;background:#faf5ff}
-.person-top{display:flex;gap:12px;align-items:flex-start}
-.picked{font-size:13px;color:#0f7a4a;font-weight:700;margin-top:6px}
-.btn-del{background:#fee2e2;color:#b91c1c;border:0;padding:7px 12px;border-radius:7px;cursor:pointer;font-size:12px;font-weight:700}
-.btn-del.small{padding:6px 10px}
-.check{display:flex;gap:8px;align-items:center;font-weight:700!important}
-.check input{width:16px!important;height:16px}
-.footer-btn{display:flex;justify-content:space-between;margin-top:14px}
-.btn-next,.btn-save{background:#0f7a4a;color:#fff;border:0;padding:13px 24px;border-radius:11px;cursor:pointer;font-weight:800;box-shadow:0 6px 16px rgba(15,122,74,.22)}
-.btn-back{background:#fff;border:1px solid #ddd;padding:13px 24px;border-radius:11px;cursor:pointer;font-weight:700}
-.btn-save{background:#16a34a;font-size:15px}
-.preview-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.preview-grid>div{background:#f8faf8;padding:13px;border-radius:11px;border:1px solid #eef0ef}
-.preview-grid small{display:block;color:#888;font-size:11px}
-.preview-grid b{font-size:15px}
-.photo-box{border:1px dashed #cbd5e1;border-radius:12px;padding:12px;background:#f8fafc;margin-top:10px}
-.photo-box label{font-size:12px;font-weight:700;color:#334155}
-.photo-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
-.btn-cam{background:#0f3d2e;color:#fff;border:0;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:700}
-.btn-gal{background:#fff;border:1px solid #ddd;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:700;display:inline-block}
-.photo-preview img{width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid #ddd;display:block;margin-bottom:8px}
-.photo-preview.big img{width:220px;height:140px}
-.commercial-box{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:14px;margin-top:12px}
-.commercial-head{font-weight:800;color:#92400e}
-.camera-modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:999}
-.camera-box{background:#fff;padding:18px;border-radius:14px;width:420px;max-width:92vw;text-align:center}
-.camera-box video{width:100%;border-radius:10px;background:#000;max-height:320px}
-.camera-btns{display:flex;gap:10px;justify-content:center;margin-top:12px}
-@media(max-width:700px){.stepper{grid-template-columns:1fr 1fr}.grid-3,.grid-4,.preview-grid{grid-template-columns:1fr 1fr}.header-main{flex-direction:column;align-items:flex-start}.header-top{flex-direction:column;align-items:flex-start;gap:8px}}
+.entry-wrap{height:calc(100vh - 145px);max-width:1280px;margin:0 auto;background:#F2F4F3;border-radius:6px;font-family:'Hind Siliguri','Noto Serif Bengali',system-ui,serif;color:#1A2A24;display:flex;flex-direction:column;overflow:hidden;padding:0}
+.entry-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:22px 24px}
+/* ===== Stepper — Screenshot-এর মতো ===== */
+.tabs{display:flex;gap:8px;padding:16px 18px;background:#fff;border-bottom:1px solid #D3D9D5;flex:0 0 auto;overflow-x:auto;align-items:center}
+.tabs button{display:flex;gap:10px;align-items:center;border:0;border-radius:8px;background:#F2F4F3;padding:12px 18px;cursor:pointer;color:#34453C;white-space:nowrap;flex:1;justify-content:center}
+.tabs button.active{background:#0B3D2E;color:#fff}
+.tabs button.done{background:#EAF0EC;color:#0B3D2E}
+.tabs .n{width:30px;height:30px;min-width:30px;border:1.5px solid #C6CDC9;background:#fff;color:#0B3D2E;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex-shrink:0;border-radius:50%}
+.tabs .n em{font-style:normal}
+.tabs button.active .n{background:#B9975B;color:#fff;border-color:#B9975B}
+.tabs button.done .n{background:#0B3D2E;color:#fff;border-color:#0B3D2E}
+.tab-txt{display:inline-flex;flex-direction:column;text-align:left;line-height:1.3}.tab-txt b{font-size:15px}.tab-txt small{font-size:12px;color:#6B7A72}.tabs button.active .tab-txt small{color:#D9E8DF}
+.step-arrow{font-size:20px;color:#9AA8A0;margin-left:4px}.tabs button.active .step-arrow{color:#E8D9B0}
+/* ===== Card = Table Frame ===== */
+.card{background:#fff;border:1px solid #B9C2BE;border-radius:6px;padding:0;margin-bottom:18px;box-shadow:none;overflow:hidden}
+.card-title{font-weight:700;font-size:17px;margin:0;padding:13px 18px;background:#EDF1EF;border-bottom:1px solid #B9C2BE;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#0B3D2E}
+.step{font-size:12px;color:#6B7A72;font-weight:500}
+/* ===== TABLE DESIGN — Label বামে Grey | Input ডানে — ১ম Screenshot-এর মতো ===== */
+.grid-3,.grid-4,.grid-2{display:block;margin:0}
+.grid-3>div,.grid-4>div,.grid-2>div{display:flex;align-items:stretch;border-bottom:1px solid #D3D9D5;min-height:52px}
+.grid-3>div:last-child,.grid-4>div:last-child,.grid-2>div:last-child{border-bottom:0}
+.grid-3>div>label,.grid-4>div>label,.grid-2>div>label{width:240px;min-width:240px;display:flex;align-items:center;background:#DDE3EA;color:#1A2A24;font-size:14px;font-weight:700;padding:12px 16px;margin:0;border-right:1px solid #B9C2BE}
+.grid-3>div>input,.grid-4>div>input,.grid-3>div>select,.grid-4>div>select,.grid-2>div>input,.grid-2>div>select{flex:1;border:0;border-radius:0;padding:13px 14px;font-size:15px;background:#fff}
+.grid-3>div>input:focus,.grid-4>div>input:focus,.grid-2>div>input:focus,.grid-3>div>select:focus,.grid-4>div>select:focus,.grid-2>div>select:focus{outline:none;box-shadow:inset 0 0 0 2px #0B3D2E}
+.grid-3>div>label.check,.grid-4>div>label.check,.grid-2>div>label.check{width:auto;min-width:0;background:transparent;border:0;padding:12px 16px}
+.grid-3>div>label.check input,.grid-4>div>label.check input{width:auto}
+/* Search Card — Table-এর ভেতরে */
+.search-hero{padding:18px}.search-hero label{width:auto;background:transparent;border:0;padding:0 0 8px;font-size:15px}.search-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}.search-row input{flex:1;min-width:240px;padding:14px 15px;font-size:16px;border:2px solid #0B3D2E;border-radius:6px}.btn-search{background:#0B3D2E;color:#fff;border:0;padding:14px 24px;border-radius:6px;cursor:pointer;font-weight:800;font-size:15px;white-space:nowrap}.btn-clear{background:#fff;border:1px solid #C6CDC9;padding:14px 16px;border-radius:6px;cursor:pointer;font-weight:700}
+/* Search Result — ২ Column Table */
+.result-table{margin-top:14px;border:1px solid #B9C2BE;border-radius:6px;overflow:hidden}
+.result-row{display:grid;grid-template-columns:1fr 2fr;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #D3D9D5;padding:13px 16px;cursor:pointer;font-size:14px;color:#1A2A24}
+.result-row:last-child{border-bottom:0}
+button.result-row:hover{background:#F2F6F3}
+.result-row.result-head{background:#0B3D2E;color:#fff;font-weight:800;cursor:default;padding:12px 16px}
+label{display:block;font-size:13px;font-weight:700;color:#34453C;margin-bottom:6px}input,select{width:100%;padding:12px 12px;border:1px solid #C6CDC9;border-radius:6px;font-size:14px;background:#fff;color:#1A2A24}input:focus,select:focus{outline:none;border-color:#0B3D2E;box-shadow:0 0 0 2px rgba(11,61,46,.12)}input.auto{background:#F4F5F4}.inline-input{width:200px;border:0;border-bottom:1px solid #B9975B;border-radius:0;padding:4px}
+.mt{margin-top:0}.hint{font-size:12.5px;color:#6B7A72;margin:0;padding:12px 18px;background:#F8F9F8;border-bottom:1px solid #E3E7E4}
+.btn-add{background:#0B3D2E;color:#fff;border:0;padding:13px 20px;border-radius:6px;cursor:pointer;font-weight:700;margin:14px 18px}.btn-add:hover{background:#0E4E3A}.btn-del{background:#F3E9E9;color:#7A1F1F;border:1px solid #E2C9C9;padding:8px 12px;border-radius:4px;cursor:pointer;font-weight:700}.btn-del.small{padding:5px 9px;font-size:12px}.btn-back{background:#fff;border:1px solid #C6CDC9;padding:13px 22px;border-radius:6px;cursor:pointer;font-weight:700;color:#34453C}.btn-next,.btn-save{background:#0B3D2E;color:#fff;border:0;padding:14px 28px;border-radius:6px;cursor:pointer;font-weight:700}.btn-next:hover,.btn-save:hover{background:#0E4E3A}.btn-cam{background:#EAF0EC;border:1px solid #C6CDC9;padding:9px 13px;border-radius:4px;cursor:pointer;font-weight:700;color:#0B3D2E}.btn-gal{background:#F7F3E8;border:1px solid #D9CFA8;padding:9px 13px;border-radius:4px;cursor:pointer;font-weight:700;color:#5A4A22;display:inline-block}
+.footer-btn{display:flex;justify-content:space-between;margin-top:18px;gap:10px;flex-wrap:wrap;padding:0 2px 6px}
+.check{display:flex;align-items:center;gap:8px;font-weight:600}.check input{width:auto}
+.tick-row{display:flex;gap:10px;flex-wrap:wrap;background:#F8F9F8;border:1px solid #D3D9D5;border-radius:6px;padding:12px;margin:14px 18px}.tick-row label{margin:0;background:#fff;border:1px solid #D3D9D5;padding:9px 12px;border-radius:6px}
+.preset-row{display:flex;gap:9px;flex-wrap:wrap;margin:0;padding:14px 18px}.preset{border:1px solid #0B3D2E;background:#F2F6F3;color:#0B3D2E;padding:10px 14px;border-radius:4px;cursor:pointer;font-weight:700}
+.floor-box{border:1px solid #C6CDC9;border-radius:6px;padding:0;background:#F8F9F8;margin:14px 18px;overflow:hidden}.building-box{border-left:4px solid #B9975B}.unit-card{border:1px solid #D3D9D5;border-radius:6px;padding:0;background:#fff;margin:14px;overflow:hidden}.unit-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;background:#EDF1EF;border-bottom:1px solid #D3D9D5}
+.chip{font-size:11px;padding:4px 9px;border-radius:3px;background:#EAF0EC;color:#0B3D2E;font-weight:700}.suggest{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding:0 18px}.suggest button{text-align:left;background:#fff;border:1px solid #D3D9D5;padding:12px 14px;border-radius:6px;cursor:pointer;display:flex;flex-direction:column;gap:4px}.suggest button span{font-size:13px;color:#6B7A72}.picked{background:#EAF0EC;padding:10px;border-radius:4px;margin:12px 18px 0;font-size:13px}.picked.muted{background:#F8F9F8;color:#6B7A72}.person-list{margin:0}.person-card{border:1px solid #D3D9D5;border-radius:6px;padding:0;margin:14px 18px;background:#FDFDFB;overflow:hidden}.person-card .grid-3>div>label,.person-card .grid-3>div>label{width:180px;min-width:180px}.row-btn{display:flex;gap:8px;align-items:end;margin:0;padding:12px 18px;flex-wrap:wrap}
+.photo-box{border:1px dashed #B9C2BE;border-radius:4px;padding:12px;background:#FAFAF8;margin:14px 18px}.photo-box>label{margin:0 0 8px}.photo-btns{display:flex;gap:10px;flex-wrap:wrap}.photo-preview img{width:120px;height:90px;object-fit:cover;border-radius:4px;border:1px solid #D3D9D5}
+.commercial-box{border:1px solid #D9CFA8;background:#FBF8EE;border-radius:4px;padding:0;margin:14px 18px;overflow:hidden}.commercial-head{font-weight:700;color:#5A4A22;padding:12px 16px;background:#F7F3E8;border-bottom:1px solid #D9CFA8}
+.camera-modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:99}.camera-box{background:#fff;padding:18px;border-radius:6px}.camera-box video{width:320px;max-width:90vw}.camera-btns{display:flex;gap:10px;margin-top:11px}
+/* Preview — Table */
+.preview-list{padding:12px 18px;border-bottom:1px solid #E3E7E4}
+.card p:not(.hint){padding:12px 18px;margin:0;border-bottom:1px solid #E3E7E4}
+@media(max-width:700px){.grid-3>div,.grid-4>div,.grid-2>div{flex-direction:column}.grid-3>div>label,.grid-4>div>label,.grid-2>div>label{width:100%;min-width:0;border-right:0;border-bottom:1px solid #D3D9D5}.tabs{flex-direction:column}.entry-scroll{padding:14px}.tabs button{width:100%;justify-content:flex-start}}
+
+/* ===== Row স্পষ্ট — ১ দেখায় বোঝা যাবে — কোথায় Click / লেখা যাবে ===== */
+.grid-3>div,.grid-4>div,.grid-2>div{border-bottom:1.5px solid #9AA8A0}
+.grid-3>div:nth-child(even),.grid-4>div:nth-child(even),.grid-2>div:nth-child(even){background:#F8FAF8}
+.grid-3>div>label,.grid-4>div>label,.grid-2>div>label{background:#D3DAE0;border-right:1.5px solid #9AA8A0;font-size:14.5px}
+.grid-3>div>input,.grid-4>div>input,.grid-3>div>select,.grid-4>div>select,.grid-2>div>input,.grid-2>div>select{background:#FFFFFF;border:1px solid #8A9790;border-radius:4px;margin:8px 10px;padding:11px 12px;cursor:text}
+.grid-3>div>input:hover,.grid-4>div>input:hover,.grid-3>div>select:hover,.grid-4>div>select:hover,.grid-2>div>input:hover,.grid-2>div>select:hover{border-color:#0B3D2E;background:#FFFFFF}
+.grid-3>div>input:focus,.grid-4>div>input:focus,.grid-3>div>select:focus,.grid-4>div>select:focus,.grid-2>div>input:focus,.grid-2>div>select:focus{border-color:#0B3D2E;background:#F2F8F2;box-shadow:0 0 0 2px rgba(11,61,46,.18)}
+.grid-3>div>input::placeholder,.grid-4>div>input::placeholder,.grid-2>div>input::placeholder{color:#7A8A82}
+.grid-3>div>label.check,.grid-4>div>label.check,.grid-2>div>label.check{background:transparent;border:0}
+/* Clickable Row — স্পষ্ট */
+.result-table{border:1.5px solid #0B3D2E}
+.result-row{grid-template-columns:1fr 2fr 28px;border-bottom:1.5px solid #9AA8A0}
+button.result-row{cursor:pointer}
+button.result-row:hover{background:#EAF0EC;border-left:4px solid #0B3D2E}
+.row-arrow{font-size:20px;font-weight:800;color:#0B3D2E;text-align:right}
+.row-hint{font-size:13px;color:#0B3D2E;font-weight:700;margin:12px 0 6px;padding:0;background:transparent;border:0}
+.suggest button{border:1.5px solid #9AA8A0;cursor:pointer}.suggest button:hover{background:#EAF0EC;border-color:#0B3D2E;border-left:4px solid #0B3D2E}
+/* Card-এর ভেতরে সাধারণ Input-ও (Search / Photo / Title) — Border স্পষ্ট */
+.card input:not(.inline-input),.card select{border:1px solid #8A9790}
+.card input:not(.inline-input):focus,.card select:focus{border-color:#0B3D2E;box-shadow:0 0 0 2px rgba(11,61,46,.18)}
+
 </style>

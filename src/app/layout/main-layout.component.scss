@@ -1,293 +1,47 @@
 /* ============ APP SHELL ============ */
-/* ★ পুরো স্ক্রিনের উচ্চতা। header + nav স্থির, শুধু .main-content scroll হবে */
-.app-shell {
-  height: 100vh;
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--bg-body);
-}
-
+.app-shell { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-body); }
 /* ============ TOP HEADER ============ */
-.top-header {
-  position: relative;
-  z-index: 100;
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 24px;
-  background: #fff;
-  border-bottom: 1px solid var(--border);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  text-decoration: none;
-}
+.top-header { position: relative; z-index: 100; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; text-decoration: none; }
 .logo-mark { flex-shrink: 0; }
 .brand-text { display: flex; flex-direction: column; }
-.brand-sub {
-  font-size: 0.65rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--primary);
-}
-.brand-name {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--primary-dark);
-}
-
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
+.brand-sub { font-size: 0.65rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary); }
+.brand-name { font-size: 0.95rem; font-weight: 700; color: var(--primary-dark); }
+.header-right { display: flex; align-items: center; gap: 16px; }
 .user-info { display: flex; align-items: center; gap: 10px; }
-.avatar {
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--primary);
-  color: #fff;
-  font-size: 0.95rem;
-  font-weight: 600;
-}
+.avatar { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--primary); color: #fff; font-size: 0.95rem; font-weight: 600; }
 .user-meta { display: flex; flex-direction: column; }
 .user-name { font-size: 0.9rem; font-weight: 600; color: var(--text-primary); }
 .user-muni { font-size: 0.75rem; color: var(--text-muted); }
-
-.icon-btn {
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 1.1rem;
-  cursor: pointer;
-}
+.icon-btn { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border: none; border-radius: 8px; background: transparent; color: var(--text-secondary); font-size: 1.1rem; cursor: pointer; }
 .icon-btn:hover { background: #e8f0eb; color: var(--primary); }
-
-.admin-btn {
-  padding: 8px 14px;
-  border: 1px solid var(--primary);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--primary);
-  font-size: 0.88rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background 0.15s ease, color 0.15s ease;
-}
+.admin-btn { padding: 8px 14px; border: 1px solid var(--primary); border-radius: 8px; background: transparent; color: var(--primary); font-size: 0.88rem; font-weight: 600; text-decoration: none; }
 .admin-btn:hover { background: var(--primary); color: #fff; }
-
 /* ============ MAIN NAV ============ */
-.main-nav {
-  position: relative;
-  z-index: 90;
-  flex: 0 0 auto;
-  display: flex;
-  align-items: stretch;
-  flex-wrap: nowrap;
-  gap: 2px;
-  padding: 0 16px;
-  background: var(--primary);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-  overflow: visible;          /* dropdown কাটা পড়বে না */
-}
-
-.nav-item {
-  position: relative;
-  display: flex;
-  align-items: stretch;
-  flex-shrink: 0;
-}
-
-.nav-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px 16px;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.85);
-  font-family: inherit;
-  font-size: 0.92rem;
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.nav-link:hover { color: #fff; background: rgba(255, 255, 255, 0.14); }
-.nav-link.active {
-  color: #2f3b3c;
-  background: #e3e7e8;              /* হালকা ধূসর active tab */
-  border-bottom-color: var(--accent);
-  font-weight: 700;
-}
-.chevron {
-  display: inline-block;
-  font-size: 0.9rem;
-  transition: transform 0.2s ease;
-}
-.nav-parent[aria-expanded='true'] .chevron { transform: rotate(180deg); }
-
-/* ============ DROPDOWN ============ */
-.submenu {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 200;
-  min-width: 240px;
-  max-width: min(320px, 90vw);
-  max-height: min(70vh, 460px);
-  overflow-y: auto;
-  padding: 8px;
-  background: #fff;
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--accent);
-  border-radius: 0 0 10px 10px;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
-  animation: dropdown-in 0.15s ease-out;
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
-}
-.submenu::-webkit-scrollbar { width: 6px; }
-.submenu::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 6px; }
-.submenu::-webkit-scrollbar-track { background: transparent; }
-
-.submenu-right { left: auto; right: 0; }
-
-.submenu-link {
-  display: block;
-  padding: 10px 14px;
-  border-radius: 6px;
-  color: var(--text-primary);
-  font-size: 0.9rem;
-  line-height: 1.4;
-  text-decoration: none;
-  white-space: normal;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-.submenu-link:hover { background: #f0f7f3; color: var(--primary); }
-.submenu-link.active {
-  background: #e6f2ec;
-  color: var(--primary-dark);
-  font-weight: 600;
-}
-
-.submenu-heading {
-  padding: 10px 14px 4px;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-.submenu-heading:not(:first-child) {
-  margin-top: 6px;
-  border-top: 1px solid #f1f5f9;
-}
-
-@keyframes dropdown-in {
-  from { opacity: 0; transform: translateY(-6px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* ============ STATUS (loading / error) ============ */
-.nav-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  color: #fff;
-  font-size: 0.9rem;
-  white-space: nowrap;
-}
+.main-nav { position: relative; z-index: 90; flex: 0 0 auto; display: flex; align-items: stretch; gap: 2px; padding: 0 16px; background: var(--primary); border-bottom: 1px solid rgba(0,0,0,.08); overflow-x: auto; }
+.nav-item { position: relative; display: flex; align-items: stretch; flex-shrink: 0; }
+.nav-link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: rgba(255,255,255,.85); font-family: inherit; font-size: 0.92rem; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.nav-link:hover { color: #fff; background: rgba(255,255,255,.14); }
+.nav-link.active { color: #2f3b3c; background: #e3e7e8; border-bottom-color: var(--accent); font-weight: 700; }
+/* ============ STATUS ============ */
+.nav-status { display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px; color: #fff; font-size: 0.9rem; white-space: nowrap; }
 .error-text { color: #ffe0e0; }
-.text-button {
-  padding: 4px 8px;
-  border: 0;
-  background: transparent;
-  color: #fff;
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-.text-button:hover { opacity: 0.8; }
-
-/* ============ MAIN CONTENT ============ */
-/* ★ scrollbar শুধু এখানে। min-height: 0 না থাকলে flex child scroll হয় না */
-.main-content {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 20px 24px;
-}
-
-/* ============ PRINT ============ */
-/* ★ প্রিন্টে স্থির উচ্চতা থাকলে শুধু ১ পাতা ছাপা হত, তাই খুলে দেওয়া হলো */
-@media print {
-  .app-shell { height: auto; overflow: visible; display: block; }
-  .main-content { overflow: visible; padding: 0; }
-}
-
-/* ============ RESPONSIVE ============ */
+.text-button { padding: 4px 8px; border: 0; background: transparent; color: #fff; font: inherit; text-decoration: underline; cursor: pointer; }
+/* ============ BODY: SIDEBAR + CONTENT ============ */
+.layout-body { display: flex; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.sidebar { width: 250px; flex-shrink: 0; background: #F7F8F7; border-right: 1px solid var(--border); overflow-y: auto; padding: 10px; }
+.sidebar-title { padding: 10px 12px; border-bottom: 1px solid #E3E7E4; font-weight: 700; color: var(--primary-dark); }
+.sidebar-heading { padding: 10px 12px 4px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.sidebar-heading:not(:first-child) { margin-top: 6px; border-top: 1px solid #f1f5f9; }
+.sidebar-link { display: block; padding: 11px 12px; border-radius: 6px; color: var(--text-primary); font-size: 0.9rem; text-decoration: none; }
+.sidebar-link:hover { background: #EAF0EC; color: var(--primary); }
+.sidebar-link.active { background: #E6F2EC; color: var(--primary-dark); font-weight: 600; }
+.main-content { flex: 1 1 auto; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 20px 24px; }
+@media print { .app-shell { height: auto; overflow: visible; display: block; } .main-content { overflow: visible; padding: 0; } }
 @media (max-width: 768px) {
-  .top-header { padding: 10px 12px; gap: 10px; }
-  .brand-name { font-size: 0.82rem; }
-  .brand-sub { font-size: 0.58rem; }
-  .user-info { gap: 6px; }
-  .user-muni {
-    max-width: 130px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .main-nav { padding: 0 6px; flex-wrap: wrap; }   /* ছোট screen-এ লাইন ভেঙে নামবে */
-  .nav-link { padding: 11px 12px; font-size: 0.82rem; }
-  .main-content { padding: 14px 12px; }
+  .top-header { padding: 10px 12px; gap: 10px; } .brand-name { font-size: 0.82rem; } .brand-sub { font-size: 0.58rem; }
+  .user-muni { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .main-nav { padding: 0 6px; flex-wrap: wrap; } .nav-link { padding: 11px 12px; font-size: 0.82rem; }
+  .sidebar { width: 180px; } .main-content { padding: 14px 12px; }
 }
-
-@media (max-width: 480px) {
-  .top-header { flex-wrap: wrap; }
-  .header-right { margin-left: auto; }
-  .brand-name { max-width: 210px; }
-  .submenu { min-width: 190px; }
-}
-.municipality-selector {
-  display: block;
-  max-width: 220px;
-  padding: 3px 8px;
-  border: 1px solid #d1d5db;
-  border-radius: 5px;
-  background: #fff;
-  color: #333;
-  font-size: 12px;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: wait;
-  }
-}
+@media (max-width: 480px) { .top-header { flex-wrap: wrap; } .header-right { margin-left: auto; } .brand-name { max-width: 210px; } }

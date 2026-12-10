@@ -1,466 +1,179 @@
-<div class="page">
-
-  <!-- ===== Header ===== -->
-  <header class="top">
+<div class="valuation-page">
+  <header class="page-head">
     <div>
-      <h1>⚖️ বার্ষিক মূল্যায়ন সেটিংস</h1>
-      <p>আগে Rate ঠিক করুন — ডান পাশে সাথে সাথে (ক)(খ)(গ) হিসাব দেখুন</p>
+      <div class="eyebrow">HOLDING VALUATION CONFIGURATION</div>
+      <h1>বার্ষিক মূল্যায়ন সেটিংস</h1>
+      <p>প্রতিষ্ঠানের ধরন অনুযায়ী বার্ষিক মূল্য নির্ধারণের নিয়ম ও হার কনফিগার করুন।</p>
     </div>
-    <button class="btn ghost" (click)="newForm()">＋ নতুন Settings</button>
+    <button type="button" class="btn btn-outline" (click)="newForm()">＋ নতুন সেটিং</button>
   </header>
 
-  <!-- ===== Active summary ===== -->
-  <section class="summary" *ngIf="form.assessmentYear">
-    <div class="pill live"><i></i> এখন চলছে</div>
-    <div class="chip"><small>বছর</small><b>{{form.assessmentYear}}</b></div>
-    <div class="chip"><small>কার্যকর</small><b>{{form.validFrom | date:'dd MMM yyyy'}}</b></div>
-    <div class="chip"><small>সাধারণ Rate</small><b>{{form.landValuePercent}}%</b></div>
-    <div class="chip"><small>(ক) রক্ষণাবেক্ষণ</small><b>{{form.rentedMaintenanceMonths}} মাস</b></div>
-    <div class="chip"><small>(খ) (অ) → (আ)</small><b>১/{{form.occupiedMaintenanceDivisor}} → ১/{{form.occupiedDeductionBDivisor}}</b></div>
+  <section class="summary-strip">
+    <div><span>প্রতিষ্ঠান</span><strong>{{ instLabel || 'নির্বাচন করা হয়নি' }}</strong></div>
+    <div><span>অর্থবছর</span><strong>{{ form.assessmentYear }}</strong></div>
+    <div><span>কার্যকর তারিখ</span><strong>{{ form.validFrom | date:'dd MMM yyyy' }}</strong></div>
+    <div><span>অবস্থা</span><strong class="status" [class.status-edit]="editingId">{{ editingId ? 'সম্পাদনা' : 'নতুন কনফিগারেশন' }}</strong></div>
   </section>
 
-  <!-- ===== Reusable stepper ===== -->
-  <ng-template #stepper let-key="key" let-unit="unit" let-step="step" let-min="min" let-max="max">
-    <div class="stepper">
-      <button type="button" (click)="bump(key, -step, min, max)" aria-label="কমান">−</button>
-      <input type="number" [(ngModel)]="form[key]" [ngModelOptions]="{standalone:true}">
-      <span class="unit">{{unit}}</span>
-      <button type="button" (click)="bump(key, step, min, max)" aria-label="বাড়ান">＋</button>
-    </div>
-  </ng-template>
-
-  <!-- ===== Reusable toggle ===== -->
-  <ng-template #toggle let-key="key" let-label="label" let-law="law">
-    <label class="switch">
-      <input type="checkbox" [(ngModel)]="form[key]" [ngModelOptions]="{standalone:true}">
-      <span class="track"><span class="thumb"></span></span>
-      <span class="sw-text">{{label}}<em *ngIf="law">{{law}}</em></span>
-    </label>
-  </ng-template>
-
-  <div class="layout">
-
-    <!-- ================= LEFT: Settings ================= -->
-    <main>
-
-      <!-- Tabs -->
-      <nav class="tabs">
-        <button *ngFor="let t of tabs; let i = index" [class.on]="tab === t.id" [class.done]="i < tabIndex" (click)="tab = t.id">
-          <span class="num">{{i < tabIndex ? '✓' : i + 1}}</span>{{t.label}}
+  <div class="workspace">
+    <main class="main-panel">
+      <nav class="step-nav" aria-label="কনফিগারেশন ধাপ">
+        <button type="button" *ngFor="let item of tabs; let i = index" [class.active]="tab === item.id" [class.completed]="i < tabIndex" (click)="goTab(item.id)">
+          <span>{{ i < tabIndex ? '✓' : i + 1 }}</span>{{ item.label }}
         </button>
       </nav>
 
-      <!-- 1: General -->
-      <section class="card" *ngIf="tab === 'general'">
-        <h2>📅 কোন বছরের জন্য?</h2>
-        <div class="grid3">
-          <label class="f">Assessment Year *
-            <select [(ngModel)]="form.assessmentYear" [ngModelOptions]="{standalone:true}">
-              <option value="2025-26">2025-26</option><option value="2026-27">2026-27</option><option value="2027-28">2027-28</option>
-            </select></label>
-          <label class="f">কবে থেকে *
-            <input type="date" [(ngModel)]="form.validFrom" [ngModelOptions]="{standalone:true}"></label>
-          <label class="f">কবে পর্যন্ত <small>(ঐচ্ছিক)</small>
-            <input type="date" [(ngModel)]="form.validTo" [ngModelOptions]="{standalone:true}"></label>
-        </div>
-        <label class="f">মন্তব্য
-          <input type="text" [(ngModel)]="form.note" [ngModelOptions]="{standalone:true}" placeholder="যেমন — ২০২৬ এর নতুন Rate"></label>
-
-        <div class="divider"></div>
-        <h2>📐 সাধারণ Rate <small>সাড়ে সাত ভাগ</small></h2>
-        <p class="hint">ভূমি উন্নয়ন করসহ ইমারতের মূল্যের কত % হবে Annual Value?</p>
-        <ng-container *ngTemplateOutlet="stepper; context:{key:'landValuePercent', unit:'%', step:0.5, min:0.5, max:100}"></ng-container>
-        <p class="law">আইন: (খ) — ইমারতের মূল্যের ৭.৫%</p>
-      </section>
-
-      <!-- 2: Rented (ক) -->
-      <section class="card blue" *ngIf="tab === 'rented'">
-        <h2>🏠 (ক) সম্পূর্ণ ভাড়া <small>ভাড়া থেকে যা বাদ যাবে</small></h2>
-        <div class="grid3">
-          <div class="field">
-            <div class="lbl">রক্ষণাবেক্ষণ — কত মাস?</div>
-            <ng-container *ngTemplateOutlet="stepper; context:{key:'rentedMaintenanceMonths', unit:'মাস', step:1, min:0, max:12}"></ng-container>
-            <p class="law">(ক) — ২ মাসের ভাড়া বাদ</p>
-          </div>
-          <div class="field">
-            <div class="lbl">অ-বাণিজ্যিক — সুদের কত %?</div>
-            <ng-container *ngTemplateOutlet="stepper; context:{key:'rentedMortgageNonCommercialPercent', unit:'%', step:5, min:0, max:100}"></ng-container>
-            <p class="law">(ক) — পুরা সুদ বাদ</p>
-          </div>
-          <div class="field">
-            <div class="lbl">বাণিজ্যিক — সুদের কত %?</div>
-            <ng-container *ngTemplateOutlet="stepper; context:{key:'rentedMortgageCommercialPercent', unit:'%', step:5, min:0, max:100}"></ng-container>
-            <p class="law">হোটেল / হাসপাতাল / অফিস</p>
-          </div>
-        </div>
-        <div class="divider"></div>
-        <ng-container *ngTemplateOutlet="toggle; context:{key:'abnormalRentCheck', label:'ভাড়া অস্বাভাবিক হলে এলাকার একই ধরনের ভাড়া দেখবে', law:'(ক) — শেষ প্যারা'}"></ng-container>
-      </section>
-
-      <!-- 3: Occupied (খ) -->
-      <section class="card orange" *ngIf="tab === 'occupied'">
-        <h2>🏡 (খ) সম্পূর্ণ দখল <small>ধাপে ধাপে বাদ যাবে</small></h2>
-
-        <div class="step">
-          <div class="step-h"><span class="badge">অ</span> রক্ষণাবেক্ষণ</div>
-          <div class="grid3">
-            <div class="field">
-              <div class="lbl">কত মাসের ভাড়া?</div>
-              <ng-container *ngTemplateOutlet="stepper; context:{key:'occupiedMaintenanceMonths', unit:'মাস', step:1, min:0, max:12}"></ng-container>
-            </div>
-            <div class="field">
-              <div class="lbl">অথবা কত ভাগের ১ ভাগ?</div>
-              <ng-container *ngTemplateOutlet="stepper; context:{key:'occupiedMaintenanceDivisor', unit:'১/' + form.occupiedMaintenanceDivisor, step:1, min:2, max:50}"></ng-container>
-            </div>
-            <div class="field">
-              <div class="lbl">দুটোর মধ্যে কোনটা?</div>
-              <div class="seg">
-                <button type="button" [class.on]="form.occupiedDeductionASelection==='MIN'" (click)="form.occupiedDeductionASelection='MIN'">ছোটটা</button>
-                <button type="button" [class.on]="form.occupiedDeductionASelection==='MAX'" (click)="form.occupiedDeductionASelection='MAX'">বড়টা</button>
-                <button type="button" [class.on]="form.occupiedDeductionASelection==='MONTHS'" (click)="form.occupiedDeductionASelection='MONTHS'">মাসেরটা</button>
-              </div>
-            </div>
-          </div>
-          <p class="law">(খ)(অ) — ২ মাসের ভাড়া অথবা বার্ষিক মূল্যের ১/৬, যা প্রযোজ্য</p>
-        </div>
-
-        <div class="step">
-          <div class="step-h"><span class="badge">আ</span> (অ) বাদ দেওয়ার পর</div>
-          <div class="field">
-            <div class="lbl">বাকির কত ভাগের ১ ভাগ বাদ?</div>
-            <ng-container *ngTemplateOutlet="stepper; context:{key:'occupiedDeductionBDivisor', unit:'১/' + form.occupiedDeductionBDivisor, step:1, min:2, max:50}"></ng-container>
-          </div>
-          <p class="law">(খ)(আ) — (অ) বাদ দেওয়ার পর বার্ষিক মূল্যের ১/৪</p>
-        </div>
-
-        <div class="step">
-          <div class="step-h"><span class="badge">ঈ</span> বাণিজ্যিক বন্ধক</div>
-          <div class="field">
-            <div class="lbl">সুদের কত ভাগের ১ ভাগ বাদ?</div>
-            <ng-container *ngTemplateOutlet="stepper; context:{key:'occupiedCommercialMortgageDivisor', unit:'১/' + form.occupiedCommercialMortgageDivisor, step:1, min:1, max:50}"></ng-container>
-          </div>
-          <p class="law">(খ)(ঈ) বাণিজ্যিক — সুদের ১/৪ বাদ · (খ)(ই) অ-বাণিজ্যিক — পুরা সুদ, (ক) থেকে Auto আসবে</p>
-        </div>
-      </section>
-
-      <!-- 4: Partial (গ) -->
-      <section class="card purple" *ngIf="tab === 'partial'">
-        <h2>🏘️ (গ) আংশিক <small>কিছু লিখতে হবে না</small></h2>
-        <div class="flow">
-          <div class="flow-box blue"><small>ভাড়া অংশ</small><b>(ক) নিয়মে</b></div>
-          <div class="flow-op">＋</div>
-          <div class="flow-box orange"><small>দখল অংশ</small><b>(খ) নিয়মে</b></div>
-          <div class="flow-op">＝</div>
-          <div class="flow-box purple"><small>মোট</small><b>(গ) আংশিক</b></div>
-        </div>
-        <p class="hint">ভাড়া অংশের % ডান পাশের Calculator-এ Slider দিয়ে Test করতে পারবেন।</p>
-      </section>
-
-      <!-- 5: Lender -->
-      <section class="card" *ngIf="tab === 'lender'">
-        <h2>🏦 বন্ধক / ঋণদাতা <small>কাদের সুদ বাদ যাবে?</small></h2>
-        <div class="lenders">
-          <button type="button" *ngFor="let o of lenderOptions" class="lender" [class.on]="selectedLenders.includes(o.code)" (click)="toggleLender(o.code)">
-            <span class="tick">{{selectedLenders.includes(o.code) ? '✓' : ''}}</span>{{o.label}}
+      <section class="panel" *ngIf="tab === 'institution'">
+        <div class="section-heading"><div><span class="section-kicker">STEP 01</span><h2>প্রতিষ্ঠান ও অর্থবছর</h2><p>প্রথমে যে প্রতিষ্ঠানের জন্য মূল্যায়ন নীতিমালা তৈরি করবেন সেটি নির্বাচন করুন।</p></div></div>
+        <div class="institution-grid">
+          <button type="button" class="institution-card" *ngFor="let item of institutions" [class.selected]="form.institutionType === item.id" (click)="form.institutionType = item.id; onInstitutionChange()">
+            <span class="radio-mark"></span><strong>{{ item.label }}</strong><small>{{ item.desc }}</small>
           </button>
         </div>
-        <div class="divider"></div>
-        <ng-container *ngTemplateOutlet="toggle; context:{key:'requireRegisteredDeed', label:'নিবন্ধিত দলিল না থাকলে সুদ বাদ দেবে না'}"></ng-container>
-      </section>
-
-      <!-- Wizard nav -->
-      <div class="wiz">
-        <button class="btn ghost" (click)="prevTab()" [disabled]="tabIndex === 0">← আগের</button>
-        <span class="muted">ধাপ {{tabIndex + 1}} / {{tabs.length}}</span>
-        <button class="btn ghost" (click)="nextTab()" [disabled]="tabIndex === tabs.length - 1">পরের →</button>
-      </div>
-
-      <!-- History list -->
-      <section class="card">
-        <h2>📋 আগের Settings গুলো</h2>
-        <input class="search" [(ngModel)]="search" [ngModelOptions]="{standalone:true}" placeholder="🔍 Year / মন্তব্য দিয়ে খুঁজুন...">
-        <div class="tbl-wrap">
-          <table>
-            <thead><tr><th>Year</th><th>কার্যকর</th><th>Rate</th><th>অবস্থা</th><th></th></tr></thead>
-            <tbody>
-              <tr *ngFor="let s of filteredList" [class.sel]="s.id === editingId">
-                <td><b>{{s.assessmentYear}}</b></td>
-                <td>{{s.validFrom | date:'dd MMM yyyy'}} → {{s.validTo ? (s.validTo | date:'dd MMM yyyy') : 'চলমান'}}</td>
-                <td>{{s.landValuePercent}}% · ১/{{s.occupiedMaintenanceDivisor}} · ১/{{s.occupiedDeductionBDivisor}}</td>
-                <td><span class="status" [class.off]="!s.isActive">{{s.isActive ? 'চলছে' : 'বন্ধ'}}</span></td>
-                <td class="acts">
-                  <button class="btn-mini" (click)="editItem(s)" title="Edit">✏️ Edit</button>
-                  <button class="btn-mini" (click)="copyItem(s)" title="নতুন বছরের জন্য Copy">📋 Copy</button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="form-grid two-col top-gap">
+          <label class="field-label">অর্থবছর<select [(ngModel)]="form.assessmentYear"><option *ngFor="let year of years" [value]="year">{{ year }}</option></select></label>
+          <label class="field-label">কার্যকর হওয়ার তারিখ<input type="date" [(ngModel)]="form.validFrom"></label>
         </div>
-        <p class="muted" *ngIf="!filteredList.length">কোনো Settings পাওয়া যায়নি — Form ভরে Save করুন</p>
+        <div class="divider"></div>
+        <div class="section-heading compact"><div><h3>বার্ষিক মূল্যায়ন থেকে অব্যাহতি</h3><p>প্রযোজ্য অব্যাহতিপ্রাপ্ত স্থাপনা বা প্রতিষ্ঠানের ধরন নির্বাচন করুন।</p></div></div>
+        <div class="check-grid"><label class="check-chip" *ngFor="let option of exemptChoices" [class.checked]="isExempt(option.code)"><input type="checkbox" [checked]="isExempt(option.code)" (change)="toggleExempt(option.code)">{{ option.label }}</label></div>
+        <div class="inline-add"><input type="text" [(ngModel)]="customEx" placeholder="অন্য অব্যাহতির ধরন কোড লিখুন"><button type="button" class="btn btn-light" (click)="addCustomExempt()">যোগ করুন</button></div>
       </section>
+
+      <section class="panel" *ngIf="tab === 'rates'">
+        <div class="section-heading"><div><span class="section-kicker">STEP 02</span><h2>ভাড়ার হার ও মূল্যায়ন ভিত্তি</h2><p>এলাকা ও স্থাপনার ধরন অনুযায়ী প্রতি বর্গফুট মাসিক সম্ভাব্য ভাড়ার হার নির্ধারণ করুন।</p></div></div>
+        <div *ngIf="isUnion" class="mode-switch-wrap">
+          <div class="mode-label"><strong>ইউনিয়ন পরিষদের মূল্যায়ন পদ্ধতি</strong><small>ভবনের ধরনভিত্তিক ফ্ল্যাট রেট অথবা এলাকাভিত্তিক ভাড়া নির্বাচন করুন।</small></div>
+          <div class="segmented"><button type="button" [class.active]="form.valuationMode === 'AREA_BASED'" (click)="form.valuationMode = 'AREA_BASED'">এলাকাভিত্তিক</button><button type="button" [class.active]="form.valuationMode === 'FLAT_RATE'" (click)="form.valuationMode = 'FLAT_RATE'">ফ্ল্যাট রেট</button></div>
+        </div>
+        <div *ngIf="isAreaBased; else flatRateInfo">
+          <div class="info-note"><strong>{{ isCity ? 'সিটি কর্পোরেশন:' : isMunicipality ? 'পৌরসভা:' : 'ইউনিয়ন পরিষদ:' }}</strong> {{ isCity ? 'জোন, প্রধান সড়ক/লেন এবং প্রধান সড়ক থেকে ৩০০ ফুটের অবস্থান অনুযায়ী হার দিন।' : isMunicipality ? 'ওয়ার্ড, রাস্তা ও ভবনের ধরন অনুযায়ী হার দিন।' : 'প্রযোজ্য ভবনের ধরন অনুযায়ী প্রতি বর্গফুটের হার দিন।' }}</div>
+          <div class="rate-list">
+            <article class="rate-card" *ngFor="let rate of form.rates; let i = index">
+              <div class="rate-card-head"><strong>হার নির্ধারণ #{{ i + 1 }}</strong><button type="button" class="remove-btn" [disabled]="form.rates.length === 1" (click)="removeRate(i)">মুছুন</button></div>
+              <div class="form-grid three-col" *ngIf="isCity">
+                <label class="field-label">জোন<input type="text" [(ngModel)]="rate.zone" placeholder="যেমন: Zone-01"></label>
+                <label class="field-label">রাস্তার অবস্থান<select [(ngModel)]="rate.roadPosition"><option value="MAIN_ROAD">প্রধান সড়ক</option><option value="LANE">লেন / গলি</option></select></label>
+                <label class="field-label">৩০০ ফুটের মধ্যে/বাইরে<select [(ngModel)]="rate.distanceBand"><option value="WITHIN_300">৩০০ ফুটের মধ্যে</option><option value="OUTSIDE_300">৩০০ ফুটের বাইরে</option><option value="NOT_APPLICABLE">প্রযোজ্য নয়</option></select></label>
+              </div>
+              <div class="form-grid three-col" *ngIf="isMunicipality">
+                <label class="field-label">ওয়ার্ড<input type="text" [(ngModel)]="rate.ward" placeholder="ওয়ার্ড নম্বর"></label>
+                <label class="field-label">রাস্তার নাম / এলাকা<input type="text" [(ngModel)]="rate.roadName" placeholder="রাস্তা বা মহল্লা"></label>
+                <label class="field-label">ভবনের ধরন<select [(ngModel)]="rate.buildingType"><option value="PUCCA">পাকা / RCC</option><option value="SEMI_PUCCA">সেমি-পাকা</option><option value="KUTCHA">কাঁচা</option><option value="ALL">সব ধরনের</option></select></label>
+              </div>
+              <div class="form-grid three-col" *ngIf="isUnion">
+                <label class="field-label">ভবনের ধরন<select [(ngModel)]="rate.buildingType"><option value="PUCCA">পাকা</option><option value="SEMI_PUCCA">সেমি-পাকা</option><option value="KUTCHA">কাঁচা</option><option value="ALL">সব ধরনের</option></select></label>
+                <label class="field-label">এলাকা / ওয়ার্ড<input type="text" [(ngModel)]="rate.ward" placeholder="প্রযোজ্য এলাকা"></label>
+                <label class="field-label">রাস্তা / মহল্লা<input type="text" [(ngModel)]="rate.roadName" placeholder="ঐচ্ছিক"></label>
+              </div>
+              <div class="form-grid two-col rate-bottom">
+                <label class="field-label rate-input">মাসিক ভাড়া প্রতি বর্গফুট <div class="currency-input"><span>৳</span><input type="number" min="0" step="0.01" [(ngModel)]="rate.monthlyRatePerSqft"><em>প্রতি বর্গফুট / মাস</em></div></label>
+                <label class="field-label">মন্তব্য / শর্ত<input type="text" [(ngModel)]="rate.note" placeholder="ঐচ্ছিক নির্দেশনা"></label>
+              </div>
+            </article>
+          </div>
+          <button type="button" class="btn btn-dashed" (click)="addRate()">＋ নতুন এলাকার / ভবনের হার যোগ করুন</button>
+        </div>
+        <ng-template #flatRateInfo><div class="info-note"><strong>ফ্ল্যাট রেট পদ্ধতি চালু আছে।</strong> নিচের “বিশেষ মূল্যায়ন” ধাপে পাকা, সেমি-পাকা ও কাঁচা স্থাপনার বার্ষিক ফ্ল্যাট রেট নির্ধারণ করুন।</div></ng-template>
+      </section>
+
+      <section class="panel" *ngIf="tab === 'maintenance'">
+        <div class="section-heading"><div><span class="section-kicker">STEP 03</span><h2>রক্ষণাবেক্ষণ ও বন্ধকী ঋণের সুদ</h2><p>বার্ষিক সম্ভাব্য আয় থেকে অনুমোদিত রক্ষণাবেক্ষণ ব্যয় এবং প্রযোজ্য ঋণের সুদ বাদ দেওয়ার নিয়ম।</p></div></div>
+        <div class="sub-panel">
+          <div class="sub-panel-title"><div><h3>রক্ষণাবেক্ষণ বাবদ কর্তন</h3><p>{{ maintenanceDescription }}</p></div><span class="icon-box">⌂</span></div>
+          <div class="segmented wide"><button type="button" [class.active]="form.maintenanceMode === 'MONTHS'" (click)="form.maintenanceMode = 'MONTHS'">মাস হিসেবে</button><button type="button" [class.active]="form.maintenanceMode === 'PERCENT'" (click)="form.maintenanceMode = 'PERCENT'">শতাংশ হিসেবে</button></div>
+          <div class="form-grid two-col top-gap" *ngIf="form.maintenanceMode === 'MONTHS'; else percentMaintenance">
+            <label class="field-label">কত মাসের ভাড়া বাদ যাবে?<div class="number-unit"><input type="number" min="0" max="12" [(ngModel)]="form.maintenanceMonths"><span>মাস</span></div></label>
+            <div class="helper-card">প্রচলিত উদাহরণ: ১২ মাসের মধ্যে ২ মাস বাদ দিয়ে ১০ মাসের ভাড়া গণনা।</div>
+          </div>
+          <ng-template #percentMaintenance><div class="form-grid two-col top-gap"><label class="field-label">কত শতাংশ বাদ যাবে?<div class="number-unit"><input type="number" min="0" max="100" step="0.01" [(ngModel)]="form.maintenancePercent"><span>%</span></div></label><div class="helper-card">শতাংশ নির্ধারণ করলে কার্যকর বার্ষিক ভাড়ার ওপর সেই হার প্রয়োগ হবে।</div></div></ng-template>
+        </div>
+        <div class="sub-panel">
+          <div class="sub-panel-title"><div><h3>বন্ধকী ঋণের বার্ষিক সুদ কর্তন</h3><p>সরকার, BHBFC, ব্যাংক বা আর্থিক প্রতিষ্ঠানে নিবন্ধিত বন্ধকের ক্ষেত্রে প্রযোজ্য।</p></div><span class="icon-box">৳</span></div>
+          <div class="form-grid two-col">
+            <label class="field-label">আবাসিক / বসতবাড়ির সুদ কর্তন<div class="number-unit"><input type="number" min="0" max="100" [(ngModel)]="form.residentialLoanPercent"><span>%</span></div><small>নথিতে উল্লেখিত নিয়ম অনুযায়ী ১০০% পর্যন্ত।</small></label>
+            <label class="field-label">বাণিজ্যিক স্থাপনার সুদ কর্তন<div class="number-unit"><input type="number" min="0" max="100" [(ngModel)]="form.commercialLoanPercent"><span>%</span></div><small>নথিতে উদাহরণ হিসেবে ১/৪ বা ২৫% উল্লেখ আছে।</small></label>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" *ngIf="tab === 'occupancy'">
+        <div class="section-heading"><div><span class="section-kicker">STEP 04</span><h2>নিজ বসবাস ও ভবনের অবচয়</h2><p>মালিক নিজে বসবাস করলে প্রযোজ্য মূল্যায়ন ভিত্তি, বিশেষ ছাড় এবং ভবনের বয়সজনিত অবচয়ের হার নির্ধারণ করুন।</p></div></div>
+        <div class="sub-panel" *ngIf="!isCity">
+          <div class="sub-panel-title"><div><h3>ভূমি ও ভবনের বাজারমূল্যভিত্তিক ভিত্তি</h3><p>পৌরসভার ক্ষেত্রে সম্ভাব্য বার্ষিক ভাড়া অথবা ভূমি ও ভবনের সম্মিলিত বাজারমূল্যের নির্ধারিত শতাংশ—দুটির মধ্যে কমটি ভিত্তি হিসেবে নেওয়ার নিয়ম।</p></div></div>
+          <label class="field-label narrow">সম্মিলিত বাজারমূল্যের কত শতাংশ?<div class="number-unit"><input type="number" min="0" max="100" step="0.1" [(ngModel)]="form.selfOccupiedBasePercent"><span>%</span></div></label>
+          <div class="helper-card" *ngIf="isMunicipality">নথিতে পৌরসভার জন্য ৭.৫% উদাহরণ/ভিত্তি উল্লেখ আছে।</div>
+          <div class="helper-card" *ngIf="isUnion">ইউনিয়ন পরিষদের ক্ষেত্রে এই বাজারমূল্যভিত্তিক সূত্র প্রযোজ্য কি না, নথিতে নির্দিষ্ট হার দেওয়া নেই। প্রয়োজনে ০ রাখুন।</div>
+        </div>
+        <div class="sub-panel">
+          <div class="sub-panel-title"><div><h3>মালিকের নিজ বসবাসের ছাড়</h3><p>রক্ষণাবেক্ষণ বাদ দেওয়ার পর অবশিষ্ট মূল্যের ওপর প্রযোজ্য ছাড়।</p></div></div>
+          <div class="form-grid two-col" *ngIf="isCity">
+            <label class="field-label">সর্বনিম্ন ছাড়<div class="number-unit"><input type="number" min="0" max="100" [(ngModel)]="form.cityRebateMinPercent"><span>%</span></div></label>
+            <label class="field-label">সর্বোচ্চ ছাড়<div class="number-unit"><input type="number" min="0" max="100" [(ngModel)]="form.cityRebateMaxPercent"><span>%</span></div><small>প্রদত্ত নথিতে ২৫%–৪০% সীমা উল্লেখ আছে।</small></label>
+          </div>
+          <label class="field-label narrow" *ngIf="isMunicipality">পৌরসভায় নিজ বসবাসের ছাড়<div class="number-unit"><input type="number" min="0" max="100" [(ngModel)]="form.selfOccupiedRebatePercent"><span>%</span></div><small>নথিতে ২৫% বা ১/৪ উল্লেখ আছে।</small></label>
+          <label class="field-label narrow" *ngIf="isUnion">ইউনিয়ন পরিষদে সর্বোচ্চ নিজ বসবাসের ছাড়<div class="number-unit"><input type="number" min="0" max="25" [(ngModel)]="form.unionSelfRebateMaxPercent"><span>%</span></div><small>সাধারণভাবে সর্বোচ্চ ২৫% পর্যন্ত।</small></label>
+        </div>
+        <div class="sub-panel">
+          <div class="sub-panel-title"><div><h3>ভবনের বয়স অনুযায়ী অবচয়</h3><p>নথিতে নির্দিষ্ট অবচয় হার বা বয়সের স্ল্যাব দেওয়া নেই। কর্তৃপক্ষ অনুমোদিত হার এখানে যোগ করতে পারবেন।</p></div><button type="button" class="btn btn-light" (click)="addDepreciationSlab()">＋ স্ল্যাব যোগ</button></div>
+          <div class="empty-state" *ngIf="!form.depreciationSlabs.length">এখনো কোনো অবচয় স্ল্যাব যোগ করা হয়নি। নির্ধারিত নীতিমালা থাকলে স্ল্যাব যোগ করুন।</div>
+          <div class="slab-row" *ngFor="let slab of form.depreciationSlabs; let i = index">
+            <label class="field-label">বয়স শুরু (বছর)<input type="number" min="0" [(ngModel)]="slab.fromAge"></label>
+            <label class="field-label">বয়স শেষ (বছর)<input type="number" min="0" [(ngModel)]="slab.toAge"></label>
+            <label class="field-label">অবচয় হার<div class="number-unit"><input type="number" min="0" max="100" step="0.1" [(ngModel)]="slab.percent"><span>%</span></div></label>
+            <button type="button" class="remove-btn" (click)="removeDepreciationSlab(i)">মুছুন</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" *ngIf="tab === 'special'">
+        <div class="section-heading"><div><span class="section-kicker">STEP 05</span><h2>বিশেষ মূল্যায়ন</h2><p>খালি জমি, নির্মাণাধীন স্থাপনা এবং ইউনিয়ন পরিষদের ফ্ল্যাট রেট নির্ধারণ করুন।</p></div></div>
+        <div class="info-note">খালি জমি বা নির্মাণাধীন স্থাপনার ক্ষেত্রে নিয়মিত বসতবাড়ির ভাড়ার হার না নিয়ে নির্ধারিত বার্ষিক ফ্ল্যাট রেট প্রয়োগ করা যেতে পারে।</div>
+        <div class="form-grid two-col top-gap">
+          <label class="field-label">খালি জমির বার্ষিক মূল্যায়ন হার<div class="currency-input"><span>৳</span><input type="number" min="0" [(ngModel)]="form.vacantLandAnnualRate"><em>বার্ষিক / নির্ধারিত একক</em></div></label>
+          <label class="field-label">নির্মাণাধীন স্থাপনার বার্ষিক মূল্যায়ন হার<div class="currency-input"><span>৳</span><input type="number" min="0" [(ngModel)]="form.underConstructionAnnualRate"><em>বার্ষিক / নির্ধারিত একক</em></div></label>
+        </div>
+        <div class="divider" *ngIf="isUnion"></div>
+        <div *ngIf="isUnion">
+          <h3 class="sub-heading">ইউনিয়ন পরিষদের ভবনভিত্তিক ফ্ল্যাট রেট</h3>
+          <p class="muted">পাকা, সেমি-পাকা ও কাঁচা স্থাপনার জন্য কর্তৃপক্ষ নির্ধারিত বার্ষিক মূল্যায়ন হার দিন।</p>
+          <div class="form-grid three-col top-gap">
+            <label class="field-label">পাকা ভবন<div class="currency-input"><span>৳</span><input type="number" min="0" [(ngModel)]="form.unionPuccaAnnualRate"><em>বার্ষিক</em></div></label>
+            <label class="field-label">সেমি-পাকা ভবন<div class="currency-input"><span>৳</span><input type="number" min="0" [(ngModel)]="form.unionSemiPuccaAnnualRate"><em>বার্ষিক</em></div></label>
+            <label class="field-label">কাঁচা ভবন<div class="currency-input"><span>৳</span><input type="number" min="0" [(ngModel)]="form.unionKutchaAnnualRate"><em>বার্ষিক</em></div></label>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="section-heading compact"><div><h3>এই কনফিগারেশনে অন্তর্ভুক্ত নয়</h3><p>এটি শুধু বার্ষিক মূল্যায়ন কনফিগারেশন। হোল্ডিং করের হার, কর গণনা, সারচার্জ বা বিল তৈরির সেটিং এখানে রাখা হয়নি।</p></div></div>
+      </section>
+
+      <section class="panel" *ngIf="tab === 'review'">
+        <div class="section-heading"><div><span class="section-kicker">STEP 06</span><h2>কনফিগারেশন পর্যালোচনা</h2><p>সেভ করার আগে নির্বাচিত মূল্যায়ন নীতিমালার সারাংশ যাচাই করুন।</p></div></div>
+        <div class="review-table"><div class="review-row" *ngFor="let row of reviewRows"><span>{{ row.label }}</span><strong>{{ row.value }}</strong></div></div>
+        <div class="review-block" *ngIf="isAreaBased"><h3>নির্ধারিত ভাড়ার হার ({{ form.rates.length }}টি)</h3><div class="table-scroll"><table><thead><tr><th>এলাকা / জোন / ওয়ার্ড</th><th>রাস্তার অবস্থান</th><th>ভবনের ধরন</th><th>হার (৳/বর্গফুট/মাস)</th></tr></thead><tbody><tr *ngFor="let rate of form.rates"><td>{{ rate.zone || rate.ward || rate.roadName || '—' }}</td><td>{{ rate.roadPosition === 'MAIN_ROAD' ? 'প্রধান সড়ক' : rate.roadPosition === 'LANE' ? 'লেন / গলি' : '—' }}<span *ngIf="isCity"> · {{ rate.distanceBand === 'WITHIN_300' ? '৩০০ ফুটের মধ্যে' : rate.distanceBand === 'OUTSIDE_300' ? '৩০০ ফুটের বাইরে' : 'প্রযোজ্য নয়' }}</span></td><td>{{ rate.buildingType }}</td><td>{{ rate.monthlyRatePerSqft | number:'1.2-2' }}</td></tr></tbody></table></div></div>
+        <div class="review-block"><h3>অব্যাহতির ধরন</h3><p>{{ exemptList.length ? exemptList.join(', ') : 'কোনো ধরন নির্বাচন করা হয়নি' }}</p></div>
+        <div class="warning-list" *ngIf="errors.length"><strong>সেভ করার আগে সংশোধন করুন</strong><ul><li *ngFor="let error of errors">{{ error }}</li></ul></div>
+        <div class="success-note" *ngIf="!errors.length">প্রয়োজনীয় প্রাথমিক যাচাই সম্পন্ন। এখন সেটিং সেভ করতে পারেন।</div>
+      </section>
+
+      <footer class="panel-footer">
+        <button type="button" class="btn btn-light" (click)="prevTab()" [disabled]="tabIndex === 0">← আগের ধাপ</button>
+        <span class="step-count">ধাপ {{ tabIndex + 1 }} / {{ tabs.length }}</span>
+        <button type="button" class="btn btn-primary" *ngIf="tabIndex < tabs.length - 1" (click)="nextTab()">পরবর্তী ধাপ →</button>
+        <button type="button" class="btn btn-primary" *ngIf="tab === 'review'" [disabled]="saving || errors.length > 0" (click)="save()">{{ saving ? 'সেভ হচ্ছে…' : '✓ সেটিং সেভ করুন' }}</button>
+      </footer>
+      <div class="message" *ngIf="msg" [class.error-message]="msg.startsWith('❌')">{{ msg }}</div>
     </main>
 
-    <!-- ================= RIGHT: Live calculator ================= -->
-    <aside>
-      <div class="calc">
-        <div class="calc-h">
-          <h3>🧮 Live হিসাব</h3>
-          <button class="link" (click)="showSample = !showSample">{{showSample ? 'Sample লুকান' : 'Sample বদলান'}}</button>
-        </div>
-
-        <div class="sample" *ngIf="showSample">
-          <label>মাসিক ভাড়া<input type="number" [(ngModel)]="sample.monthlyRent" [ngModelOptions]="{standalone:true}"></label>
-          <label>সম্ভাব্য বাৎসরিক ভাড়া<input type="number" [(ngModel)]="sample.probableAnnualRent" [ngModelOptions]="{standalone:true}"></label>
-          <label>ইমারত মূল্য<input type="number" [(ngModel)]="sample.buildingValue" [ngModelOptions]="{standalone:true}"></label>
-          <label>ভূমি উন্নয়ন কর<input type="number" [(ngModel)]="sample.landTax" [ngModelOptions]="{standalone:true}"></label>
-          <label class="full">বাৎসরিক বন্ধকী সুদ<input type="number" [(ngModel)]="sample.mortgageInterest" [ngModelOptions]="{standalone:true}"></label>
-        </div>
-
-        <label class="switch sm">
-          <input type="checkbox" [(ngModel)]="sample.isCommercial" [ngModelOptions]="{standalone:true}">
-          <span class="track"><span class="thumb"></span></span>
-          <span class="sw-text">বাণিজ্যিক ইমারত</span>
-        </label>
-
-        <!-- (ক) -->
-        <div class="res blue">
-          <div class="res-t"><span>(ক) সম্পূর্ণ ভাড়া</span><b>৳ {{calcRented.final | number:'1.0-0'}}</b></div>
-          <div class="row"><span>মোট ভাড়া</span><em>{{calcRented.gross | number:'1.0-0'}}</em></div>
-          <div class="row neg"><span>রক্ষণাবেক্ষণ</span><em>− {{calcRented.maint | number:'1.0-0'}}</em></div>
-          <div class="row neg"><span>বন্ধকী সুদ</span><em>− {{calcRented.mort | number:'1.0-0'}}</em></div>
-        </div>
-
-        <!-- (খ) -->
-        <div class="res orange">
-          <div class="res-t"><span>(খ) সম্পূর্ণ দখল</span><b>৳ {{calcOccupied.final | number:'1.0-0'}}</b></div>
-          <div class="row"><span>Base <small>(ছোটটা: {{calcOccupied.probable | number:'1.0-0'}} / {{calcOccupied.byValue | number:'1.0-0'}})</small></span><em>{{calcOccupied.base | number:'1.0-0'}}</em></div>
-          <div class="row neg"><span>(অ) রক্ষণাবেক্ষণ</span><em>− {{calcOccupied.a | number:'1.0-0'}}</em></div>
-          <div class="row neg"><span>(আ) ১/{{form.occupiedDeductionBDivisor}} বাদ</span><em>− {{calcOccupied.b | number:'1.0-0'}}</em></div>
-          <div class="row neg"><span>বন্ধকী সুদ</span><em>− {{calcOccupied.mort | number:'1.0-0'}}</em></div>
-        </div>
-
-        <!-- (গ) -->
-        <div class="res purple">
-          <div class="res-t"><span>(গ) আংশিক</span><b>৳ {{calcPartial.final | number:'1.0-0'}}</b></div>
-          <div class="slider">
-            <div class="s-top"><span>ভাড়া অংশ</span><b>{{sample.rentedAreaPercent}}%</b></div>
-            <input type="range" min="0" max="100" step="5" [(ngModel)]="sample.rentedAreaPercent" [ngModelOptions]="{standalone:true}">
-            <div class="bar"><i [style.width.%]="sample.rentedAreaPercent"></i></div>
-          </div>
-          <div class="row"><span>ভাড়া অংশ</span><em>{{calcPartial.rentedPart | number:'1.0-0'}}</em></div>
-          <div class="row"><span>দখল অংশ</span><em>{{calcPartial.occupiedPart | number:'1.0-0'}}</em></div>
-        </div>
-      </div>
+    <aside class="side-panel">
+      <section class="side-card"><div class="side-card-head"><span class="side-icon">ⓘ</span><div><strong>কনফিগারেশন নির্দেশনা</strong><small>গুরুত্বপূর্ণ বিষয়</small></div></div><ul class="guidance-list"><li>প্রতিষ্ঠানের ধরন বদলালে সংশ্লিষ্ট ইনপুটগুলো পরিবর্তিত হবে।</li><li>সিটি কর্পোরেশনে জোন, রাস্তা ও ৩০০ ফুটের অবস্থান গুরুত্বপূর্ণ।</li><li>পৌরসভায় ওয়ার্ড ও ভবনের ধরনভিত্তিক ভাড়ার হার দিন।</li><li>ইউনিয়ন পরিষদে এলাকাভিত্তিক বা ফ্ল্যাট রেট পদ্ধতি বেছে নিন।</li><li>নথিতে নেই এমন হার অনুমান করে বসাবেন না; অনুমোদিত হার ব্যবহার করুন।</li></ul></section>
+      <section class="side-card"><div class="side-card-head"><span class="side-icon">▤</span><div><strong>আগের কনফিগারেশন</strong><small>সার্চ করে সম্পাদনা বা কপি করুন</small></div></div><input class="search-input" type="search" [(ngModel)]="search" placeholder="অর্থবছর লিখে খুঁজুন"><div class="saved-list" *ngIf="filteredList.length; else noSaved"><div class="saved-item" *ngFor="let item of filteredList"><div><strong>{{ item.assessmentYear }}</strong><small>{{ item.institutionType }}</small></div><div class="saved-actions"><button type="button" (click)="editItem(item)">এডিট</button><button type="button" (click)="copyItem(item)">কপি</button></div></div></div><ng-template #noSaved><p class="empty-small">কোনো সংরক্ষিত কনফিগারেশন পাওয়া যায়নি।</p></ng-template></section>
     </aside>
   </div>
-
-  <!-- ===== Sticky save bar ===== -->
-  <footer class="savebar">
-    <div class="state">
-      <ng-container *ngIf="errors.length; else okState">
-        <span class="dot bad"></span><span class="txt bad">{{errors[0]}}<small *ngIf="errors.length > 1"> (+{{errors.length - 1}}টি)</small></span>
-      </ng-container>
-      <ng-template #okState>
-        <span class="dot ok"></span><span class="txt" [class.ok]="!msg">{{msg || 'সব ঠিক আছে — Save করতে পারেন'}}</span>
-      </ng-template>
-    </div>
-    <button class="btn primary" (click)="save()" [disabled]="saving || errors.length">
-      {{saving ? 'Save হচ্ছে...' : (editingId ? '✓ Update করুন' : '✓ Settings Save করুন')}}
-    </button>
-  </footer>
 </div>
 
 <style>
-/* ================= Theme (রঙ এক জায়গা থেকে বদলাবেন) ================= */
-:host{
-  --brand:#0e6b57; --brand-d:#0a4d3f; --brand-l:#e7f6f1;
-  --ink:#16251f; --mute:#6b7c75; --line:#e3ebe7; --bg:#f2f6f4; --card:#ffffff;
-  --blue:#3b6cf6;  --blue-l:#eef3ff;  --blue-b:#c9d8ff;
-  --amber:#e8890c; --amber-l:#fff6e8; --amber-b:#fcd9a0;
-  --violet:#7c5cf0;--violet-l:#f3f0ff;--violet-b:#d8cffc;
-  --red:#e0383e;   --red-l:#fff0f0;
-  --shadow:0 1px 2px rgba(16,40,32,.05),0 8px 24px rgba(16,40,32,.06);
-  display:block;background:var(--bg);
-}
-*{box-sizing:border-box}
-.page{max-width:1220px;margin:0 auto;padding:18px 16px 100px;font-family:'Hind Siliguri',system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
-
-/* ================= Hero header ================= */
-.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;
-  background:linear-gradient(120deg,var(--brand-d),var(--brand) 60%,#12957a);color:#fff;border-radius:18px;padding:20px 24px;box-shadow:var(--shadow);position:relative;overflow:hidden}
-.top::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:rgba(255,255,255,.07)}
-.top h1{margin:0;font-size:25px;font-weight:700}
-.top p{margin:4px 0 0;color:rgba(255,255,255,.8);font-size:13.5px}
-.top .btn.ghost{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;position:relative;z-index:1}
-.top .btn.ghost:hover{background:#fff;color:var(--brand-d)}
-
-/* ================= Buttons ================= */
-.btn{border:0;border-radius:12px;padding:10px 18px;font-weight:700;cursor:pointer;font-family:inherit;font-size:14px;transition:all .18s}
-.btn.primary{background:linear-gradient(135deg,var(--brand),#12957a);color:#fff;padding:13px 30px;font-size:15px;box-shadow:0 6px 16px rgba(14,107,87,.3)}
-.btn.primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 22px rgba(14,107,87,.38)}
-.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
-.btn.ghost:hover:not(:disabled){border-color:var(--brand);color:var(--brand)}
-.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
-
-/* ================= Summary strip ================= */
-.summary{display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:14px 0;box-shadow:var(--shadow)}
-.pill.live{background:var(--brand-l);color:var(--brand);border-radius:99px;padding:7px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
-.pill.live i{width:9px;height:9px;border-radius:50%;background:#22c55e;animation:pulse 1.8s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.6)}70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
-.chip{background:var(--bg);border-radius:10px;padding:6px 12px;border:1px solid var(--line)}
-.chip small{display:block;font-size:11px;color:var(--mute)}
-.chip b{font-size:14px;color:var(--brand-d)}
-
-/* ================= Layout ================= */
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:20px;align-items:start}
-aside{position:sticky;top:12px}
-
-/* ================= Tabs ================= */
-.tabs{display:flex;gap:6px;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px;margin-bottom:16px;box-shadow:var(--shadow)}
-.tabs button{flex:1;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:9px;border:0;background:transparent;padding:11px 14px;border-radius:12px;font-family:inherit;font-weight:600;font-size:14px;color:var(--mute);cursor:pointer;transition:.18s}
-.tabs button:hover{background:var(--bg);color:var(--ink)}
-.tabs .num{width:24px;height:24px;border-radius:50%;background:#e8eeeb;display:grid;place-items:center;font-size:12px;font-weight:700}
-.tabs button.on{background:var(--brand);color:#fff;box-shadow:0 4px 12px rgba(14,107,87,.3)}
-.tabs button.on .num{background:#fff;color:var(--brand)}
-.tabs button.done .num{background:var(--brand-l);color:var(--brand)}
-
-/* ================= Cards ================= */
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:var(--shadow);animation:fade .25s ease}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.card.blue{background:linear-gradient(180deg,var(--blue-l),#fff 90px);border-color:var(--blue-b)}
-.card.orange{background:linear-gradient(180deg,var(--amber-l),#fff 90px);border-color:var(--amber-b)}
-.card.purple{background:linear-gradient(180deg,var(--violet-l),#fff 90px);border-color:var(--violet-b)}
-.card h2{margin:0 0 14px;font-size:19px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.card h2 small{color:var(--mute);font-weight:400;font-size:13px}
-.hint{color:var(--mute);font-size:13.5px;margin:0 0 12px}
-.law{color:var(--brand);font-size:12.5px;margin:10px 0 0;background:var(--brand-l);display:inline-block;padding:3px 10px;border-radius:8px}
-.divider{height:1px;background:var(--line);margin:20px 0}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-
-/* ================= Inputs ================= */
-.f{display:block;font-size:13px;font-weight:600;margin-bottom:14px}
-.f small{font-weight:400;color:var(--mute)}
-.f input,.f select,.search{width:100%;margin-top:6px;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;font-size:15px;font-family:inherit;background:#fff;color:var(--ink);transition:.15s}
-.f input:focus,.f select:focus,.search:focus,.sample input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 4px rgba(14,107,87,.12)}
-.lbl{font-size:13px;font-weight:600;margin-bottom:7px}
-
-/* stepper */
-.stepper{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:14px;background:#fff;overflow:hidden;max-width:270px;transition:.15s}
-.stepper:focus-within{border-color:var(--brand);box-shadow:0 0 0 4px rgba(14,107,87,.12)}
-.stepper button{width:46px;height:50px;border:0;background:var(--brand-l);font-size:22px;font-weight:700;color:var(--brand);cursor:pointer;transition:.15s}
-.stepper button:hover{background:var(--brand);color:#fff}
-.stepper input{flex:1;min-width:0;border:0;background:transparent;text-align:center;font-size:22px;font-weight:800;outline:none;font-family:inherit;color:var(--ink);-moz-appearance:textfield}
-.stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none}
-.stepper .unit{font-size:12px;font-weight:700;color:var(--mute);padding-right:4px;white-space:nowrap}
-.card.blue .stepper button{background:var(--blue-l);color:var(--blue)}.card.blue .stepper button:hover{background:var(--blue);color:#fff}
-.card.orange .stepper button{background:var(--amber-l);color:var(--amber)}.card.orange .stepper button:hover{background:var(--amber);color:#fff}
-
-/* segmented */
-.seg{display:flex;background:#eef1ef;border-radius:14px;padding:4px;gap:2px}
-.seg button{flex:1;border:0;background:transparent;padding:11px 6px;border-radius:11px;font-family:inherit;font-weight:700;font-size:13px;color:var(--mute);cursor:pointer;transition:.15s}
-.seg button.on{background:#fff;color:var(--amber);box-shadow:0 2px 8px rgba(0,0,0,.12)}
-
-/* toggle */
-.switch{display:flex;gap:12px;align-items:flex-start;cursor:pointer;margin:6px 0}
-.switch input{display:none}
-.track{flex:none;width:46px;height:26px;border-radius:99px;background:#c8d2cd;position:relative;transition:.2s}
-.thumb{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.3)}
-.switch input:checked + .track{background:var(--brand)}
-.switch input:checked + .track .thumb{left:23px}
-.sw-text{font-size:14px;font-weight:600}
-.sw-text em{display:block;font-style:normal;font-weight:400;font-size:12px;color:var(--brand)}
-.switch.sm .track{width:40px;height:22px}.switch.sm .thumb{width:16px;height:16px}.switch.sm input:checked + .track .thumb{left:21px}
-
-/* steps (খ) */
-.step{background:#fff;border:1.5px dashed var(--amber-b);border-radius:14px;padding:16px;margin:14px 0}
-.step-h{font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:10px}
-.badge{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,var(--amber));color:#fff;display:grid;place-items:center;font-size:14px}
-
-/* flow (গ) */
-.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 16px}
-.flow-box{flex:1;min-width:120px;border-radius:14px;padding:14px;text-align:center;border:1.5px solid var(--line)}
-.flow-box small{display:block;color:var(--mute);font-size:12px}.flow-box b{font-size:16px}
-.flow-box.blue{background:var(--blue-l);border-color:var(--blue-b);color:var(--blue)}
-.flow-box.orange{background:var(--amber-l);border-color:var(--amber-b);color:var(--amber)}
-.flow-box.purple{background:var(--violet-l);border-color:var(--violet-b);color:var(--violet)}
-.flow-op{font-size:24px;font-weight:800;color:var(--mute)}
-
-/* lenders */
-.lenders{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.lender{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:14px;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;transition:.15s;color:var(--ink)}
-.lender:hover{border-color:var(--brand)}
-.lender .tick{width:24px;height:24px;border-radius:8px;border:2px solid #c8d2cd;display:grid;place-items:center;color:#fff;font-size:14px;flex:none;transition:.15s}
-.lender.on{border-color:var(--brand);background:var(--brand-l)}
-.lender.on .tick{background:var(--brand);border-color:var(--brand)}
-
-.wiz{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
-.muted{color:var(--mute);font-size:13px}
-
-/* ================= Live calculator ================= */
-.calc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 12px 36px rgba(16,40,32,.1);max-height:calc(100vh - 24px);overflow-y:auto}
-.calc-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-.calc-h h3{margin:0;font-size:18px}
-.link{background:var(--brand-l);border:0;color:var(--brand);font-weight:700;cursor:pointer;font-family:inherit;font-size:12.5px;padding:6px 12px;border-radius:99px}
-.link:hover{background:var(--brand);color:#fff}
-.sample{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--bg);padding:12px;border-radius:14px;margin-bottom:12px}
-.sample label{font-size:12px;font-weight:600;color:var(--mute)}
-.sample .full{grid-column:1/-1}
-.sample input{width:100%;margin-top:4px;padding:9px;border:1.5px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;background:#fff}
-
-.res{border-radius:14px;padding:14px;margin-top:12px;border:1.5px solid var(--line);border-left-width:5px}
-.res.blue{background:var(--blue-l);border-color:var(--blue-b);border-left-color:var(--blue)}
-.res.orange{background:var(--amber-l);border-color:var(--amber-b);border-left-color:var(--amber)}
-.res.purple{background:var(--violet-l);border-color:var(--violet-b);border-left-color:var(--violet)}
-.res-t{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
-.res-t span{font-weight:700;font-size:13.5px}
-.res-t b{font-size:25px;font-weight:800;letter-spacing:-.3px}
-.res.blue .res-t b{color:var(--blue)}.res.orange .res-t b{color:var(--amber)}.res.purple .res-t b{color:var(--violet)}
-.row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-top:1px dashed rgba(0,0,0,.1)}
-.row span small{color:var(--mute)}
-.row em{font-style:normal;font-weight:700}
-.row.neg em{color:var(--red)}
-.slider{margin:6px 0 10px}
-.s-top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:2px}
-.slider input[type=range]{width:100%;accent-color:var(--violet)}
-.bar{height:7px;background:#e4dcff;border-radius:99px;overflow:hidden}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#9b82f7,var(--violet));transition:.25s}
-
-/* ================= History table ================= */
-.search{margin:0 0 14px}
-.tbl-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:13.5px}
-th{background:var(--bg);text-align:left;padding:11px;color:var(--mute);font-size:12px;font-weight:700}
-th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}
-td{padding:12px 11px;border-bottom:1px solid #eff3f1}
-tbody tr{transition:.15s}tbody tr:hover td{background:#fafcfb}
-tr.sel td{background:var(--brand-l)}
-.status{background:#d8f5e6;color:#0b7a45;padding:4px 12px;border-radius:99px;font-weight:700;font-size:12px}
-.status.off{background:#ececec;color:#777}
-.acts{white-space:nowrap}
-.btn-mini{background:#fff;border:1px solid var(--line);padding:7px 12px;border-radius:10px;cursor:pointer;font-weight:600;font-family:inherit;font-size:12.5px;margin-left:5px;transition:.15s}
-.btn-mini:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-l)}
-
-/* ================= Sticky save bar ================= */
-.savebar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(16,40,32,.07);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(16px,calc((100vw - 1220px)/2 + 16px));z-index:50}
-.state{display:flex;align-items:center;gap:10px;min-width:0;font-size:14px;font-weight:600}
-.dot{width:11px;height:11px;border-radius:50%;flex:none}
-.dot.ok{background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.18)}
-.dot.bad{background:var(--red);box-shadow:0 0 0 4px rgba(224,56,62,.18)}
-.txt{overflow:hidden;text-overflow:ellipsis}
-.txt.bad{color:var(--red)}.txt.ok{color:var(--mute)}.txt small{opacity:.7}
-
-/* ================= Responsive ================= */
-@media(max-width:1000px){
-  .layout{grid-template-columns:1fr}
-  aside{position:static;order:-1}
-  .calc{max-height:none}
-}
-@media(max-width:640px){
-  .grid3,.lenders{grid-template-columns:1fr}
-  .stepper{max-width:none}
-  .top{padding:16px}.top h1{font-size:21px}
-  .btn.primary{padding:12px 18px}
-  .summary .chip{flex:1 1 42%}
-  .tabs button{padding:10px}
-}
+:host{display:block;color:#172b25;font-family:inherit}.valuation-page{--green:#12634b;--green-dark:#0b4937;--green-soft:#eaf4ef;--line:#dce6e0;--muted:#66766f;max-width:1600px;margin:0 auto;padding:22px;background:#f5f8f6;min-height:100%}.page-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}.eyebrow,.section-kicker{font-size:10px;letter-spacing:1.4px;font-weight:800;color:#49836c}.page-head h1{font-size:25px;margin:5px 0;color:#123e30}.page-head p,.section-heading p{margin:4px 0 0;color:var(--muted);font-size:13px;line-height:1.6}.summary-strip{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:18px;box-shadow:0 2px 8px #183c2b08}.summary-strip>div{padding:13px 18px;border-right:1px solid var(--line)}.summary-strip>div:last-child{border:0}.summary-strip span{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}.summary-strip strong{font-size:14px}.status{color:#14754d}.status-edit{color:#a26513}.workspace{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}.main-panel{min-width:0}.step-nav{display:flex;gap:5px;overflow-x:auto;padding:6px;background:#fff;border:1px solid var(--line);border-radius:11px;margin-bottom:14px}.step-nav button{display:flex;align-items:center;gap:7px;white-space:nowrap;border:0;background:transparent;color:#66766f;padding:9px 12px;border-radius:8px;font:600 12px inherit;cursor:pointer}.step-nav button span{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#edf2ef;font-size:11px}.step-nav button.active{background:var(--green);color:#fff}.step-nav button.active span{background:#fff;color:var(--green)}.step-nav button.completed span{background:#d9eee3;color:#176447}.panel,.side-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;box-shadow:0 2px 8px #183c2b05}.section-heading{display:flex;justify-content:space-between;gap:12px;margin-bottom:20px}.section-heading h2{font-size:20px;margin:4px 0;color:#183f31}.section-heading h3{font-size:16px;margin:0 0 4px}.section-heading.compact{margin-bottom:12px}.institution-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.institution-card{position:relative;text-align:left;border:1.5px solid #d7e2dc;background:#fff;border-radius:10px;padding:16px 14px;cursor:pointer;min-height:112px;color:#203b30}.institution-card strong{display:block;font-size:15px;margin:3px 0 7px}.institution-card small{display:block;color:var(--muted);font-size:11.5px;line-height:1.55}.institution-card.selected{border-color:var(--green);background:#f0f7f3;box-shadow:inset 0 0 0 1px var(--green)}.radio-mark{width:15px;height:15px;border:1.5px solid #9cafa5;border-radius:50%;display:block}.selected .radio-mark{border:5px solid var(--green)}.form-grid{display:grid;gap:14px}.two-col{grid-template-columns:repeat(2,minmax(0,1fr))}.three-col{grid-template-columns:repeat(3,minmax(0,1fr))}.top-gap{margin-top:18px}.field-label{display:block;font-size:12px;font-weight:700;color:#354d42}.field-label input,.field-label select,.search-input,.inline-add input{display:block;width:100%;box-sizing:border-box;margin-top:7px;padding:10px 11px;border:1px solid #cbd9d1;border-radius:7px;background:#fff;color:#1e342a;font:13px inherit;min-width:0}.field-label input:focus,.field-label select:focus,.search-input:focus,.inline-add input:focus{outline:2px solid #b8d9c7;border-color:var(--green)}.field-label small{display:block;color:var(--muted);font-weight:400;font-size:11px;margin-top:5px}.divider{height:1px;background:var(--line);margin:22px 0}.check-grid{display:flex;flex-wrap:wrap;gap:8px}.check-chip{display:flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #d4dfd8;border-radius:30px;font-size:12px;cursor:pointer}.check-chip.checked{border-color:#7ab397;background:#edf7f1;color:#175b40}.check-chip input{accent-color:var(--green)}.inline-add{display:flex;gap:8px;max-width:500px;margin-top:12px}.inline-add input{margin:0}.btn{border:0;border-radius:7px;padding:10px 15px;font:700 12px inherit;cursor:pointer;white-space:nowrap}.btn-primary{background:var(--green);color:white}.btn-primary:hover{background:var(--green-dark)}.btn-outline{background:#fff;border:1px solid #a9c6b6;color:var(--green)}.btn-light{background:#edf3ef;color:#315c48}.btn-dashed{background:#f5faf7;color:var(--green);border:1px dashed #80ae95;margin-top:12px}.btn:disabled{opacity:.45;cursor:not-allowed}.info-note,.helper-card{background:#f0f7f3;border:1px solid #d8eade;border-radius:8px;padding:12px 14px;color:#48675a;font-size:12px;line-height:1.65}.rate-list{display:grid;gap:12px;margin-top:14px}.rate-card,.sub-panel{border:1px solid var(--line);border-radius:10px;padding:16px;margin-top:14px}.rate-card-head,.sub-panel-title{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}.rate-card-head strong{font-size:13px;color:#244c39}.remove-btn{border:0;background:#fff0ef;color:#b13d35;border-radius:6px;padding:6px 10px;font-size:11px;cursor:pointer}.remove-btn:disabled{opacity:.35}.rate-bottom{margin-top:12px}.currency-input,.number-unit{display:flex;align-items:center;border:1px solid #cbd9d1;border-radius:7px;margin-top:7px;overflow:hidden;background:#fff}.currency-input>span,.number-unit>span{padding:0 10px;background:#f0f5f2;color:#47705b;align-self:stretch;display:flex;align-items:center}.currency-input input,.number-unit input{border:0!important;outline:0!important;box-shadow:none!important;margin:0!important;flex:1;min-width:0}.currency-input em{font-style:normal;color:#718078;font-size:10px;padding:0 9px;white-space:nowrap}.mode-switch-wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;background:#f5f8f6;border-radius:9px;margin-bottom:14px}.mode-label strong,.mode-label small{display:block}.mode-label strong{font-size:13px}.mode-label small{font-size:11px;color:var(--muted);margin-top:4px}.segmented{display:flex;gap:3px;background:#e6eee9;padding:3px;border-radius:8px}.segmented button{border:0;border-radius:6px;background:transparent;padding:8px 11px;color:#567064;font-size:11px;font-weight:700;cursor:pointer}.segmented button.active{background:#fff;color:var(--green);box-shadow:0 1px 4px #183c2b1a}.segmented.wide{max-width:350px}.sub-panel-title h3{font-size:15px;margin:0 0 4px}.sub-panel-title p{font-size:11px;color:var(--muted);margin:0;line-height:1.6}.icon-box{width:34px;height:34px;display:grid;place-items:center;background:#edf6f0;color:var(--green);border-radius:8px;font-weight:800}.narrow{max-width:380px}.empty-state,.empty-small{padding:14px;background:#f7f9f8;border:1px dashed #d2ded7;border-radius:8px;color:#718078;font-size:12px}.slab-row{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end;padding:10px 0;border-top:1px solid #edf1ee}.sub-heading{font-size:15px;margin:0}.muted{color:var(--muted);font-size:12px}.review-table{border:1px solid var(--line);border-radius:9px;overflow:hidden}.review-row{display:grid;grid-template-columns:220px 1fr;gap:12px;padding:12px 14px;border-bottom:1px solid #edf1ee;font-size:12px}.review-row:last-child{border:0}.review-row span{color:var(--muted)}.review-row strong{font-weight:700}.review-block{margin-top:20px}.review-block h3{font-size:14px}.review-block p{font-size:12px;color:var(--muted)}.table-scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:11px}th{background:#edf4ef;text-align:left;color:#315b46;padding:10px}td{padding:10px;border-bottom:1px solid #e9efeb}.warning-list{background:#fff5ed;border:1px solid #f2d5bd;color:#99521f;padding:12px;border-radius:8px;font-size:12px}.warning-list ul{margin:6px 0 0;padding-left:20px}.success-note{margin-top:14px;padding:12px;border-radius:8px;background:#edf7f0;color:#216044;font-size:12px}.panel-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px}.step-count{font-size:11px;color:var(--muted)}.message{padding:12px 14px;border-radius:8px;background:#eaf5ee;color:#176044;font-size:12px;margin-bottom:12px}.error-message{background:#fff0ee;color:#a3342d}.side-panel{display:grid;gap:14px;position:sticky;top:12px}.side-card{padding:17px}.side-card-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}.side-card-head strong,.side-card-head small{display:block}.side-card-head strong{font-size:13px}.side-card-head small{font-size:10px;color:var(--muted);margin-top:3px}.side-icon{width:32px;height:32px;border-radius:8px;background:#edf5f0;color:var(--green);display:grid;place-items:center;font-size:17px}.guidance-list{padding-left:17px;margin:0;color:#63736b;font-size:11px;line-height:1.8}.search-input{margin-bottom:10px}.saved-list{display:grid;gap:7px}.saved-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;border:1px solid #e6ede8;border-radius:7px}.saved-item strong,.saved-item small{display:block}.saved-item strong{font-size:12px}.saved-item small{font-size:10px;color:var(--muted);margin-top:3px}.saved-actions{display:flex;gap:4px}.saved-actions button{border:0;background:#edf5f0;color:#286147;padding:5px 7px;border-radius:5px;font-size:10px;cursor:pointer}
+@media(max-width:1100px){.workspace{grid-template-columns:1fr}.side-panel{position:static;grid-template-columns:1fr 1fr}.summary-strip{grid-template-columns:repeat(2,1fr)}.summary-strip>div:nth-child(2){border-right:0}.summary-strip>div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+@media(max-width:700px){.valuation-page{padding:12px}.page-head{align-items:flex-start;flex-direction:column}.page-head h1{font-size:21px}.summary-strip{grid-template-columns:1fr 1fr}.summary-strip>div{padding:10px}.institution-grid,.two-col,.three-col{grid-template-columns:1fr}.panel{padding:15px}.side-panel{grid-template-columns:1fr}.step-nav button{padding:8px}.review-row{grid-template-columns:1fr;gap:4px}.slab-row{grid-template-columns:1fr 1fr}.mode-switch-wrap{align-items:flex-start;flex-direction:column}.panel-footer{flex-wrap:wrap}.currency-input em{display:none}}
 </style>

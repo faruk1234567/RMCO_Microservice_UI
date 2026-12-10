@@ -1,152 +1,60 @@
-
 <div class="app-shell">
   <header class="top-header">
     <a class="brand" routerLink="/dashboard" aria-label="Dashboard Home">
-      <div class="logo-mark">
-        <svg width="38" height="38" viewBox="0 0 48 48" fill="none">
-          <circle cx="24" cy="24" r="24" fill="#0a5c36"/>
-          <path d="M24 12c-4.4 0-8 3.6-8 8 0 2.5 1.2 4.7 3 6.1V28h10v-1.9c1.8-1.4 3-3.6 3-6.1 0-4.4-3.6-8-8-8zm-3 18h6v2h-6v-2z" fill="#fff"/>
-        </svg>
-      </div>
-      <div class="brand-text">
-        <span class="brand-sub">DIGITAL BANGLADESH</span>
-        <span class="brand-name">Digital Municipality Services</span>
-      </div>
+      <div class="logo-mark"><svg width="38" height="38" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="24" fill="#0a5c36"/><path d="M24 12c-4.4 0-8 3.6-8 8 0 2.5 1.2 4.7 3 6.1V28h10v-1.9c1.8-1.4 3-3.6 3-6.1 0-4.4-3.6-8-8-8zm-3 18h6v2h-6v-2z" fill="#fff"/></svg></div>
+      <div class="brand-text"><span class="brand-sub">DIGITAL BANGLADESH</span><span class="brand-name">Digital Municipality Services</span></div>
     </a>
-
     <div class="header-right">
-      @if (auth.hasRole('PLATFORM_ADMIN')) {
-        <a class="admin-btn" routerLink="/admin">⚙ প্রশাসন</a>
-      }
-
- 
-<div class="user-info">
-  <div class="avatar">{{ userName().charAt(0) }}</div>
-
-  <div class="user-meta">
-    <span class="user-name">{{ userName() }}</span>
-
-  <span class="user-muni">
-  {{ municipality() }}
-</span>
-  </div>
-</div>
-
-
-      <button
-        class="icon-btn"
-        type="button"
-        title="Logout"
-        aria-label="Logout"
-        (click)="logout()"
-      >
-        <span aria-hidden="true">⏻</span>
-      </button>
+      @if (auth.hasRole('PLATFORM_ADMIN')) { <a class="admin-btn" routerLink="/admin">⚙ প্রশাসন</a> }
+      <div class="user-info"><div class="avatar">{{ userName().charAt(0) }}</div><div class="user-meta"><span class="user-name">{{ userName() }}</span><span class="user-muni">{{ municipality() }}</span></div></div>
+      <button class="icon-btn" type="button" title="Logout" aria-label="Logout" (click)="logout()"><span aria-hidden="true">⏻</span></button>
     </div>
   </header>
 
+  <!-- Main Menu — Click করলে Dropdown না, Sidebar খুলবে -->
   <nav class="main-nav" aria-label="Main navigation">
-    @if (menuLoading()) {
-      <span class="nav-status">মেনু লোড হচ্ছে...</span>
-    } @else if (menuError()) {
-      <span class="nav-status error-text">
-        মেনু লোড করা যায়নি।
-        <button
-          type="button"
-          class="text-button"
-          (click)="reloadMenus()"
-        >
-          আবার চেষ্টা করুন
-        </button>
-      </span>
+    @if (menuLoading()) { <span class="nav-status">মেনু লোড হচ্ছে...</span>
+    } @else if (menuError()) { <span class="nav-status error-text">মেনু লোড করা যায়নি.<button type="button" class="text-button" (click)="reloadMenus()">আবার চেষ্টা করুন</button></span>
     } @else {
       @for (item of visibleMenus(); track item.id) {
         <div class="nav-item">
           @if (item.children?.length) {
-            <button
-              type="button"
-              class="nav-link nav-parent"
-              [class.active]="isParentActive(item)"
-              (click)="toggleSubmenu(item.id)"
-            >
-              <span>{{ item.labelBn || item.labelEn }}</span>
-              <span class="chevron" aria-hidden="true">⌄</span>
-            </button>
-
-            @if (openSubmenuId() === item.id) {
-              <div class="submenu">
-                @for (child of item.children; track child.id) {
-                  <a
-                    class="submenu-link"
-                    [routerLink]="getMenuRoute(child)"
-                    routerLinkActive="active"
-                    (click)="closeSubmenu()"
-                  >
-                    {{ child.labelBn || child.labelEn }}
-                  </a>
-                }
-              </div>
-            }
+            <button type="button" class="nav-link nav-parent" [class.active]="isParentActive(item) || activeSidebarMenu()?.id === item.id" (click)="onMainMenuClick(item)"><span>{{ item.labelBn || item.labelEn }}</span></button>
           } @else {
-            <a
-              class="nav-link"
-              [routerLink]="getMenuRoute(item)"
-              routerLinkActive="active"
-            >
-              {{ item.labelBn || item.labelEn }}
-            </a>
+            <a class="nav-link" [routerLink]="getMenuRoute(item)" routerLinkActive="active">{{ item.labelBn || item.labelEn }}</a>
           }
         </div>
       }
-
       @if (overflowMenus().length) {
-        <div class="nav-item">
-          <button
-            type="button"
-            class="nav-link nav-parent"
-            (click)="toggleSubmenu(MORE_ID)"
-          >
-            <span>আরও</span>
-            <span class="chevron" aria-hidden="true">⌄</span>
-          </button>
-
-          @if (openSubmenuId() === MORE_ID) {
-            <div class="submenu submenu-right">
-              @for (item of overflowMenus(); track item.id) {
-                @if (item.children?.length) {
-                  <div class="submenu-heading">
-                    {{ item.labelBn || item.labelEn }}
-                  </div>
-
-                  @for (child of item.children; track child.id) {
-                    <a
-                      class="submenu-link"
-                      [routerLink]="getMenuRoute(child)"
-                      routerLinkActive="active"
-                      (click)="closeSubmenu()"
-                    >
-                      {{ child.labelBn || child.labelEn }}
-                    </a>
-                  }
-                } @else {
-                  <a
-                    class="submenu-link"
-                    [routerLink]="getMenuRoute(item)"
-                    routerLinkActive="active"
-                    (click)="closeSubmenu()"
-                  >
-                    {{ item.labelBn || item.labelEn }}
-                  </a>
-                }
-              }
-            </div>
-          }
-        </div>
+        <div class="nav-item"><button type="button" class="nav-link nav-parent" [class.active]="sidebarMoreOpen()" (click)="onMoreClick()"><span>আরও</span></button></div>
       }
     }
   </nav>
 
-  <main class="main-content">
-    <router-outlet />
-  </main>
+  <!-- Body: Sidebar + Content -->
+  <div class="layout-body">
+    <!-- Sidebar — Click করা Main Menu-র ভেতরের Page গুলা -->
+    @if (activeSidebarMenu()) {
+      <aside class="sidebar">
+        <div class="sidebar-title">{{ activeSidebarMenu()?.labelBn || activeSidebarMenu()?.labelEn }}</div>
+        @for (child of activeSidebarMenu()?.children ?? []; track child.id) {
+          <a class="sidebar-link" [routerLink]="getMenuRoute(child)" routerLinkActive="active">{{ child.labelBn || child.labelEn }}</a>
+        }
+      </aside>
+    }
+    @if (sidebarMoreOpen()) {
+      <aside class="sidebar">
+        <div class="sidebar-title">আরও</div>
+        @for (item of overflowMenus(); track item.id) {
+          @if (item.children?.length) {
+            <div class="sidebar-heading">{{ item.labelBn || item.labelEn }}</div>
+            @for (child of item.children; track child.id) { <a class="sidebar-link" [routerLink]="getMenuRoute(child)" routerLinkActive="active">{{ child.labelBn || child.labelEn }}</a> }
+          } @else {
+            <a class="sidebar-link" [routerLink]="getMenuRoute(item)" routerLinkActive="active">{{ item.labelBn || item.labelEn }}</a>
+          }
+        }
+      </aside>
+    }
+    <main class="main-content"><router-outlet /></main>
+  </div>
 </div>
