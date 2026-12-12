@@ -1,127 +1,221 @@
-<div class="setup-wrap">
-  <div class="tabs">
-    <button [class.active]="tab=='location'" (click)="tab='location'"><span class="num">১</span><span><b>Location</b><small>Circle → Ward → Moholla → Road</small></span></button>
-    <button [class.active]="tab=='holdingType'" (click)="tab='holdingType';setMasterCategory('HOLDING_TYPE')"><span class="num">২</span><span><b>Holding Type</b><small>ভবন + বাণিজ্যিক / অবাণিজ্যিক</small></span></button>
-    <button [class.active]="tab=='holdingUse'" (click)="tab='holdingUse';setMasterCategory('HOLDING_USE')"><span class="num">৩</span><span><b>Holding ব্যবহার</b><small>ব্যবহারের ধরন</small></span></button>
-    <button [class.active]="tab=='taxpayer'" (click)="tab='taxpayer';setMasterCategory('TAXPAYER_TYPE')"><span class="num">৪</span><span><b>করদাতার ধরন</b><small>করদাতা</small></span></button>
-    <button [class.active]="tab=='structure'" (click)="tab='structure';setMasterCategory('HOLDING_STRUCTURE')"><span class="num">৫</span><span><b>হোল্ডিংয়ের শ্রেণি</b><small>কাঠামোর ধরন</small></span></button>
-    <button [class.active]="tab=='assessment'" (click)="tab='assessment';setMasterCategory('ASSESSMENT_TYPE')"><span class="num">৬</span><span><b>মূল্যায়নের ধরন</b><small>Re / Interim + Fixed Info</small></span></button>
-    <button [class.active]="tab=='buildingKind'" (click)="tab='buildingKind';setMasterCategory('BUILDING_KIND')"><span class="num">৭</span><span><b>ভবনের ধরন</b><small>Building Kind</small></span></button>
-    <button [class.active]="tab=='constructionKind'" (click)="tab='constructionKind';setMasterCategory('CONSTRUCTION_KIND')"><span class="num">৮</span><span><b>কাঠামো</b><small>Construction</small></span></button>
-    <button [class.active]="tab=='useKind'" (click)="tab='useKind';setMasterCategory('USE_KIND')"><span class="num">৯</span><span><b>ব্যবহার</b><small>Use Kind</small></span></button>
-    <button [class.active]="tab=='occupancy'" (click)="tab='occupancy';setMasterCategory('OCCUPANCY_TYPE')"><span class="num">১০</span><span><b>ভাড়া / দখল</b><small>Occupancy</small></span></button>
-    <button [class.active]="tab=='lenderKind'" (click)="tab='lenderKind';setMasterCategory('LENDER_KIND')"><span class="num">১১</span><span><b>ঋণদাতার ধরন</b><small>Bank / NGO / Somiti</small></span></button>
-  </div>
-  <div class="setup-scroll">
-  <div *ngIf="tab=='location'">
-    <div class="card"><div class="card-title">সার্কেল আছে?</div><label class="switch-row"><span>এই পৌরসভায় সার্কেল আছে</span><input type="checkbox" [(ngModel)]="hasCircle" [ngModelOptions]="{standalone:true}" (change)="onCircleToggle()"></label><p class="hint" *ngIf="hasCircle">YES — Circle → Ward → Moholla → Road</p><p class="hint" *ngIf="!hasCircle">NO — Ward → Moholla → Road</p></div>
-    <div *ngIf="hasCircle" class="card"><div class="card-title">সার্কেল <span class="step">Step 1 — Multiple Entry</span></div><table class="edit-table"><tr><th>Sl (Auto)</th><th>নাম (বাংলা) *</th><th>Name (English)</th><th>Code (Auto)</th><th></th></tr><tr *ngFor="let r of rows.CIRCLE; let i=index"><td><input type="number" [(ngModel)]="r.slNo" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><input [(ngModel)]="r.nameBn" [ngModelOptions]="{standalone:true}" placeholder="সার্কেল-০১"></td><td><input [(ngModel)]="r.nameEn" [ngModelOptions]="{standalone:true}" placeholder="Circle-01"></td><td><input [(ngModel)]="r.code" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><button class="mini del" (click)="removeRow('CIRCLE', i)">X</button></td></tr></table><div class="row-btn"><button class="btn-ghost" (click)="addRow('CIRCLE')">+ আরেকটা Row</button><button class="btn-primary" (click)="saveBulk('CIRCLE')">সবগুলা Save</button></div><table *ngIf="circles.length"><tr><th>Sl</th><th>নাম</th><th>Code</th><th></th></tr><tr *ngFor="let c of circles"><td>{{c.slNo}}</td><td>{{c.nameBn||c.name}}</td><td>{{c.code}}</td><td class="right"><button class="mini edit" (click)="editCircle(c)">Edit</button><button class="mini del" (click)="deleteCircle(c.id)">Delete</button></td></tr></table><div class="form-grid mt"><div><label>Circle Select (মহল্লার জন্য)</label><select [(ngModel)]="selCircle" [ngModelOptions]="{standalone:true}"><option value="">-- Circle --</option><option *ngFor="let c of circles" [value]="c.id">{{c.nameBn||c.name}}</option></select></div></div></div>
-    <div class="card"><div class="card-title">ওয়ার্ড <span class="step">Step 2</span></div><select [(ngModel)]="selWard" [ngModelOptions]="{standalone:true}" (change)="onWardChange()"><option value="">-- Ward Select করেন --</option><option *ngFor="let w of wards" [value]="w.id">{{w.nameBn||w.nameEn||w.name}}</option></select></div>
-    <div class="card"><div class="card-title">মহল্লা <span class="step">Step 3 — Multiple Entry</span></div><table class="edit-table"><tr><th>Sl (Auto)</th><th>নাম (বাংলা) *</th><th>Name (English)</th><th>Code (Auto)</th><th></th></tr><tr *ngFor="let r of rows.MOHOLLA; let i=index"><td><input type="number" [(ngModel)]="r.slNo" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><input [(ngModel)]="r.nameBn" [ngModelOptions]="{standalone:true}" placeholder="মহল্লার নাম"></td><td><input [(ngModel)]="r.nameEn" [ngModelOptions]="{standalone:true}" placeholder="Moholla Name"></td><td><input [(ngModel)]="r.code" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><button class="mini del" (click)="removeRow('MOHOLLA', i)">X</button></td></tr></table><div class="row-btn"><button class="btn-ghost" (click)="addRow('MOHOLLA')">+ আরেকটা Row</button><button class="btn-primary" (click)="saveBulk('MOHOLLA')">সবগুলা Save</button></div><p class="hint" *ngIf="!selWard">আগে ওয়ার্ড Select করেন</p><table *ngIf="mohollas.length"><tr><th>Sl</th><th>নাম</th><th>Ward</th><th></th></tr><tr *ngFor="let m of mohollas"><td>{{m.slNo}}</td><td>{{m.nameBn||m.name}}</td><td>{{m.wardId}}</td><td class="right"><button class="mini edit" (click)="editMoholla(m)">Edit</button><button class="mini del" (click)="deleteMoholla(m.id)">Delete</button></td></tr></table></div>
-    <div class="card"><div class="card-title">রাস্তা <span class="step">Step 4 — Multiple Entry</span></div><div class="form-grid"><div><label>মহল্লা *</label><select [(ngModel)]="selMoholla" [ngModelOptions]="{standalone:true}" (change)="onMohollaChange()"><option value="">-- Moholla --</option><option *ngFor="let m of mohollas" [value]="m.id">{{m.nameBn||m.name}}</option></select></div></div><table class="edit-table mt"><tr><th>Sl (Auto)</th><th>নাম (বাংলা) *</th><th>Name (English)</th><th>Code (Auto)</th><th></th></tr><tr *ngFor="let r of rows.ROAD; let i=index"><td><input type="number" [(ngModel)]="r.slNo" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><input [(ngModel)]="r.nameBn" [ngModelOptions]="{standalone:true}" placeholder="রাস্তার নাম"></td><td><input [(ngModel)]="r.nameEn" [ngModelOptions]="{standalone:true}" placeholder="Road Name"></td><td><input [(ngModel)]="r.code" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><button class="mini del" (click)="removeRow('ROAD', i)">X</button></td></tr></table><div class="row-btn"><button class="btn-ghost" (click)="addRow('ROAD')">+ আরেকটা Row</button><button class="btn-primary" (click)="saveBulk('ROAD')">সবগুলা Save</button></div><table *ngIf="roads.length"><tr><th>Sl</th><th>নাম</th><th>Moholla</th><th></th></tr><tr *ngFor="let r of roads"><td>{{r.slNo}}</td><td>{{r.nameBn||r.name}}</td><td>{{r.mohollaId}}</td><td class="right"><button class="mini edit" (click)="editRoad(r)">Edit</button><button class="mini del" (click)="deleteRoad(r.id)">Delete</button></td></tr></table></div>
-  </div>
-  <div *ngIf="tab=='holdingType'">
-    <div class="card"><div class="card-title">Holding Type — Multiple Entry <span class="step">User Entry দিবে</span></div><p class="hint">১ম কলামে ভবন, ২য় কলামে বাণিজ্যিক / অবাণিজ্যিক — বিবিধ হলে ২য় কলাম লাগবে না</p><table class="edit-table"><tr><th>Sl (Auto)</th><th>ভবন * — ১ম কলাম</th><th>বাণিজ্যিক / অবাণিজ্যিক — ২য় কলাম</th><th>Code (Auto)</th><th></th></tr><tr *ngFor="let r of rows.HOLDING_TYPE; let i=index"><td><input type="number" [(ngModel)]="r.slNo" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><select [(ngModel)]="r.base" [ngModelOptions]="{standalone:true}"><option value="">-- ভবন --</option><option *ngFor="let b of baseTypes" [value]="b">{{b}}</option></select></td><td><select [(ngModel)]="r.commercial" [ngModelOptions]="{standalone:true}" [disabled]="r.base==='বিবিধ'"><option value="">-- Select --</option><option *ngFor="let c of commercialTypes" [value]="c">{{c}}</option></select></td><td><input [(ngModel)]="r.code" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><button class="mini del" (click)="removeRow('HOLDING_TYPE', i)">X</button></td></tr></table><div class="row-btn"><button class="btn-ghost" (click)="addRow('HOLDING_TYPE')">+ আরেকটা Row</button><button class="btn-primary" (click)="saveBulk('HOLDING_TYPE')">সবগুলা Save</button></div></div>
-    <div class="card" *ngIf="holdingTypes.length"><div class="card-title">Saved — Holding Type</div><table><tr><th>Sl</th><th>নাম</th><th>Code</th><th></th></tr><tr *ngFor="let m of holdingTypes"><td>{{m.slNo}}</td><td>{{m.nameBn||m.name}}</td><td>{{m.code}}</td><td class="right"><button class="mini edit" (click)="editMaster(m)">Edit</button><button class="mini del" (click)="deleteMaster(m.id)">Delete</button></td></tr></table></div>
-  </div>
-  <div *ngIf="tab=='holdingUse'">
-    <div class="card"><div class="card-title">Holding ব্যবহার — Multiple Entry</div><table class="edit-table"><tr><th>Sl (Auto)</th><th>নাম (বাংলা) *</th><th>Name (English)</th><th>Code (Auto)</th><th></th></tr><tr *ngFor="let r of rows.HOLDING_USE; let i=index"><td><input type="number" [(ngModel)]="r.slNo" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><input [(ngModel)]="r.nameBn" [ngModelOptions]="{standalone:true}" placeholder="নাম লিখেন"></td><td><input [(ngModel)]="r.nameEn" [ngModelOptions]="{standalone:true}" placeholder="Name"></td><td><input [(ngModel)]="r.code" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><button class="mini del" (click)="removeRow('HOLDING_USE', i)">X</button></td></tr></table><div class="row-btn"><button class="btn-ghost" (click)="addRow('HOLDING_USE')">+ আরেকটা Row</button><button class="btn-primary" (click)="saveBulk('HOLDING_USE')">সবগুলা Save</button></div></div>
-    <div class="card" *ngIf="holdingUses.length"><div class="card-title">Saved — Holding ব্যবহার</div><table><tr><th>Sl</th><th>নাম</th><th>Code</th><th></th></tr><tr *ngFor="let m of holdingUses"><td>{{m.slNo}}</td><td>{{m.nameBn||m.name}}</td><td>{{m.code}}</td><td class="right"><button class="mini edit" (click)="editMaster(m)">Edit</button><button class="mini del" (click)="deleteMaster(m.id)">Delete</button></td></tr></table></div>
-  </div>
-  <div *ngIf="tab=='taxpayer'">
-    <div class="card"><div class="card-title">করদাতার ধরন — Multiple Entry</div><table class="edit-table"><tr><th>Sl (Auto)</th><th>নাম (বাংলা) *</th><th>Name (English)</th><th>Code (Auto)</th><th></th></tr><tr *ngFor="let r of rows.TAXPAYER_TYPE; let i=index"><td><input type="number" [(ngModel)]="r.slNo" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><input [(ngModel)]="r.nameBn" [ngModelOptions]="{standalone:true}" placeholder="নাম লিখেন"></td><td><input [(ngModel)]="r.nameEn" [ngModelOptions]="{standalone:true}" placeholder="Name"></td><td><input [(ngModel)]="r.code" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><button class="mini del" (click)="removeRow('TAXPAYER_TYPE', i)">X</button></td></tr></table><div class="row-btn"><button class="btn-ghost" (click)="addRow('TAXPAYER_TYPE')">+ আরেকটা Row</button><button class="btn-primary" (click)="saveBulk('TAXPAYER_TYPE')">সবগুলা Save</button></div></div>
-    <div class="card" *ngIf="taxpayerTypes.length"><div class="card-title">Saved — করদাতার ধরন</div><table><tr><th>Sl</th><th>নাম</th><th>Code</th><th></th></tr><tr *ngFor="let m of taxpayerTypes"><td>{{m.slNo}}</td><td>{{m.nameBn||m.name}}</td><td>{{m.code}}</td><td class="right"><button class="mini edit" (click)="editMaster(m)">Edit</button><button class="mini del" (click)="deleteMaster(m.id)">Delete</button></td></tr></table></div>
-  </div>
-  <div *ngIf="tab=='structure'">
-    <div class="card"><div class="card-title">হোল্ডিংয়ের শ্রেণি / কাঠামোর ধরন — Multiple Entry</div><table class="edit-table"><tr><th>Sl (Auto)</th><th>নাম (বাংলা) *</th><th>Name (English)</th><th>Code (Auto)</th><th></th></tr><tr *ngFor="let r of rows.HOLDING_STRUCTURE; let i=index"><td><input type="number" [(ngModel)]="r.slNo" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><input [(ngModel)]="r.nameBn" [ngModelOptions]="{standalone:true}" placeholder="যেমন: পাকা / আধা-পাকা / কাঁচা"></td><td><input [(ngModel)]="r.nameEn" [ngModelOptions]="{standalone:true}" placeholder="Name"></td><td><input [(ngModel)]="r.code" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><button class="mini del" (click)="removeRow('HOLDING_STRUCTURE', i)">X</button></td></tr></table><div class="row-btn"><button class="btn-ghost" (click)="addRow('HOLDING_STRUCTURE')">+ আরেকটা Row</button><button class="btn-primary" (click)="saveBulk('HOLDING_STRUCTURE')">সবগুলা Save</button></div></div>
-    <div class="card" *ngIf="holdingStructures.length"><div class="card-title">Saved — শ্রেণি / কাঠামো</div><table><tr><th>Sl</th><th>নাম</th><th>Code</th><th></th></tr><tr *ngFor="let m of holdingStructures"><td>{{m.slNo}}</td><td>{{m.nameBn||m.name}}</td><td>{{m.code}}</td><td class="right"><button class="mini edit" (click)="editMaster(m)">Edit</button><button class="mini del" (click)="deleteMaster(m.id)">Delete</button></td></tr></table></div>
-  </div>
-  <div *ngIf="tab=='assessment'">
-    <div class="card"><div class="card-title">মূল্যায়নের ধরন — Multiple Entry <span class="step">Save হবে</span></div><table class="edit-table"><tr><th>Sl (Auto)</th><th>নাম (বাংলা) *</th><th>Name (English)</th><th>Code (Auto)</th><th></th></tr><tr *ngFor="let r of rows.ASSESSMENT_TYPE; let i=index"><td><input type="number" [(ngModel)]="r.slNo" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><input [(ngModel)]="r.nameBn" [ngModelOptions]="{standalone:true}" placeholder="নাম লিখেন"></td><td><input [(ngModel)]="r.nameEn" [ngModelOptions]="{standalone:true}" placeholder="Name"></td><td><input [(ngModel)]="r.code" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><button class="mini del" (click)="removeRow('ASSESSMENT_TYPE', i)">X</button></td></tr></table><div class="row-btn"><button class="btn-ghost" (click)="addRow('ASSESSMENT_TYPE')">+ আরেকটা Row</button><button class="btn-primary" (click)="saveBulk('ASSESSMENT_TYPE')">সবগুলা Save</button></div></div>
-    <div class="card" *ngIf="assessmentTypes.length"><div class="card-title">Saved — মূল্যায়নের ধরন</div><table><tr><th>Sl</th><th>নাম</th><th>Code</th><th></th></tr><tr *ngFor="let m of assessmentTypes"><td>{{m.slNo}}</td><td>{{m.nameBn||m.name}}</td><td>{{m.code}}</td><td class="right"><button class="mini edit" (click)="editMaster(m)">Edit</button><button class="mini del" (click)="deleteMaster(m.id)">Delete</button></td></tr></table></div>
-    <div class="card fixed-head"><div class="card-title">মূল্যায়নের ধরন বুঝে নিন <span class="step">Fixed — Save হবে না</span></div><p class="hint">এই লেখা Fixed — User লিখবে না, Save করবে না, শুধু পড়ে বুঝবে</p></div>
-    <div class="info-grid">
-      <div class="info-card"><div class="info-head"><span>২.১</span><div><h3>পুনঃমূল্যায়ন</h3><small>Re-assessment</small></div></div><p><b>সংজ্ঞা:</b> পৌরসভার আওতাধীন সকল হোল্ডিংয়ের বার্ষিক মূল্য নির্দিষ্ট সময় পর পুনরায় নির্ধারণের প্রক্রিয়া।</p><div class="info-row"><b>সময়সীমা</b><span>সাধারণত প্রতি ৫ (পাঁচ) বছর অন্তর</span></div><div class="info-row"><b>প্রযোজ্যতা</b><span>পুরো এলাকার সকল হোল্ডিং — একই সময়ে</span></div><div class="info-row"><b>উদ্দেশ্য</b><span>ভাড়া মূল্য, বাজারমূল্য, অবকাঠামোগত উন্নয়ন, অর্থনৈতিক সূচক পুনর্মূল্যায়ন</span></div><div class="info-row"><b>আইনগত অনুমোদন</b><span>কর বিধিমালা ২০১৩, Rule-4 — সরকারের পূর্বানুমোদন প্রয়োজন</span></div><div class="info-row"><b>পরিধি</b><span>পৌরসভাজুড়ে বৃহৎ পরিসর</span></div></div>
-      <div class="info-card"><div class="info-head"><span>২.২</span><div><h3>অন্তর্বর্তীকালীন মূল্যায়ন</h3><small>Interim Assessment</small></div></div><p><b>সংজ্ঞা:</b> দুইটি পুনঃমূল্যায়নের মধ্যবর্তী সময়ে নির্দিষ্ট কোনো হোল্ডিংয়ের বার্ষিক মূল্য পরিবর্তন / পুনর্নির্ধারণ।</p><div class="info-row"><b>সময়সীমা</b><span>প্রয়োজন অনুযায়ী, সারা বছর যেকোনো সময়</span></div><div class="info-row"><b>প্রযোজ্যতা</b><span>শুধু নির্দিষ্ট ১ / একাধিক হোল্ডিং</span></div><div class="info-row"><b>যে কারণে হতে পারে</b><span>নতুন ভবন • সম্প্রসারণ / কাঠামোগত পরিবর্তন • কাঠামো / ব্যবহার পরিবর্তন • বিধিগত কারণ</span></div><div class="info-row"><b>আইনগত অনুমোদন</b><span>সরকারের পূর্বানুমোদন লাগে না — পৌরসভার ক্ষমতাবলে</span></div><div class="info-row"><b>পরিধি</b><span>নির্দিষ্ট / লক্ষ্যভিত্তিক হোল্ডিং</span></div></div>
-    </div>
-  </div>
-  <div *ngIf="tab=='buildingKind'">
-    <div class="card"><div class="card-title">ভবনের ধরন — Multiple Entry</div><table class="edit-table"><tr><th>Sl (Auto)</th><th>নাম (বাংলা) *</th><th>Name (English)</th><th>Code (Auto)</th><th></th></tr><tr *ngFor="let r of rows.BUILDING_KIND; let i=index"><td><input type="number" [(ngModel)]="r.slNo" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><input [(ngModel)]="r.nameBn" [ngModelOptions]="{standalone:true}" placeholder="যেমন: পাকা ভবন"></td><td><input [(ngModel)]="r.nameEn" [ngModelOptions]="{standalone:true}" placeholder="Name"></td><td><input [(ngModel)]="r.code" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><button class="mini del" (click)="removeRow('BUILDING_KIND', i)">X</button></td></tr></table><div class="row-btn"><button class="btn-ghost" (click)="addRow('BUILDING_KIND')">+ আরেকটা Row</button><button class="btn-primary" (click)="saveBulk('BUILDING_KIND')">সবগুলা Save</button></div></div>
-    <div class="card" *ngIf="buildingKinds.length"><div class="card-title">Saved — ভবনের ধরন</div><table><tr><th>Sl</th><th>নাম</th><th>Code</th><th></th></tr><tr *ngFor="let m of buildingKinds"><td>{{m.slNo}}</td><td>{{m.nameBn||m.name}}</td><td>{{m.code}}</td><td class="right"><button class="mini edit" (click)="editMaster(m)">Edit</button><button class="mini del" (click)="deleteMaster(m.id)">Delete</button></td></tr></table></div>
-  </div>
-  <div *ngIf="tab=='constructionKind'">
-    <div class="card"><div class="card-title">কাঠামো — Multiple Entry</div><table class="edit-table"><tr><th>Sl (Auto)</th><th>নাম (বাংলা) *</th><th>Name (English)</th><th>Code (Auto)</th><th></th></tr><tr *ngFor="let r of rows.CONSTRUCTION_KIND; let i=index"><td><input type="number" [(ngModel)]="r.slNo" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><input [(ngModel)]="r.nameBn" [ngModelOptions]="{standalone:true}" placeholder="যেমন: RCC / Brick / Tin"></td><td><input [(ngModel)]="r.nameEn" [ngModelOptions]="{standalone:true}" placeholder="Name"></td><td><input [(ngModel)]="r.code" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><button class="mini del" (click)="removeRow('CONSTRUCTION_KIND', i)">X</button></td></tr></table><div class="row-btn"><button class="btn-ghost" (click)="addRow('CONSTRUCTION_KIND')">+ আরেকটা Row</button><button class="btn-primary" (click)="saveBulk('CONSTRUCTION_KIND')">সবগুলা Save</button></div></div>
-    <div class="card" *ngIf="constructionKinds.length"><div class="card-title">Saved — কাঠামো</div><table><tr><th>Sl</th><th>নাম</th><th>Code</th><th></th></tr><tr *ngFor="let m of constructionKinds"><td>{{m.slNo}}</td><td>{{m.nameBn||m.name}}</td><td>{{m.code}}</td><td class="right"><button class="mini edit" (click)="editMaster(m)">Edit</button><button class="mini del" (click)="deleteMaster(m.id)">Delete</button></td></tr></table></div>
-  </div>
-  <div *ngIf="tab=='useKind'">
-    <div class="card"><div class="card-title">ব্যবহার — Multiple Entry</div><table class="edit-table"><tr><th>Sl (Auto)</th><th>নাম (বাংলা) *</th><th>Name (English)</th><th>Code (Auto)</th><th></th></tr><tr *ngFor="let r of rows.USE_KIND; let i=index"><td><input type="number" [(ngModel)]="r.slNo" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><input [(ngModel)]="r.nameBn" [ngModelOptions]="{standalone:true}" placeholder="যেমন: বসবাস / বাণিজ্যিক / অফিস"></td><td><input [(ngModel)]="r.nameEn" [ngModelOptions]="{standalone:true}" placeholder="Name"></td><td><input [(ngModel)]="r.code" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><button class="mini del" (click)="removeRow('USE_KIND', i)">X</button></td></tr></table><div class="row-btn"><button class="btn-ghost" (click)="addRow('USE_KIND')">+ আরেকটা Row</button><button class="btn-primary" (click)="saveBulk('USE_KIND')">সবগুলা Save</button></div></div>
-    <div class="card" *ngIf="useKinds.length"><div class="card-title">Saved — ব্যবহার</div><table><tr><th>Sl</th><th>নাম</th><th>Code</th><th></th></tr><tr *ngFor="let m of useKinds"><td>{{m.slNo}}</td><td>{{m.nameBn||m.name}}</td><td>{{m.code}}</td><td class="right"><button class="mini edit" (click)="editMaster(m)">Edit</button><button class="mini del" (click)="deleteMaster(m.id)">Delete</button></td></tr></table></div>
-  </div>
-  <div *ngIf="tab=='occupancy'">
-    <div class="card"><div class="card-title">ভাড়া / দখল — Multiple Entry</div><table class="edit-table"><tr><th>Sl (Auto)</th><th>নাম (বাংলা) *</th><th>Name (English)</th><th>Code (Auto)</th><th></th></tr><tr *ngFor="let r of rows.OCCUPANCY_TYPE; let i=index"><td><input type="number" [(ngModel)]="r.slNo" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><input [(ngModel)]="r.nameBn" [ngModelOptions]="{standalone:true}" placeholder="যেমন: নিজ দখল / ভাড়া / আংশিক ভাড়া"></td><td><input [(ngModel)]="r.nameEn" [ngModelOptions]="{standalone:true}" placeholder="Name"></td><td><input [(ngModel)]="r.code" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><button class="mini del" (click)="removeRow('OCCUPANCY_TYPE', i)">X</button></td></tr></table><div class="row-btn"><button class="btn-ghost" (click)="addRow('OCCUPANCY_TYPE')">+ আরেকটা Row</button><button class="btn-primary" (click)="saveBulk('OCCUPANCY_TYPE')">সবগুলা Save</button></div></div>
-    <div class="card" *ngIf="occupancyTypes.length"><div class="card-title">Saved — ভাড়া / দখল</div><table><tr><th>Sl</th><th>নাম</th><th>Code</th><th></th></tr><tr *ngFor="let m of occupancyTypes"><td>{{m.slNo}}</td><td>{{m.nameBn||m.name}}</td><td>{{m.code}}</td><td class="right"><button class="mini edit" (click)="editMaster(m)">Edit</button><button class="mini del" (click)="deleteMaster(m.id)">Delete</button></td></tr></table></div>
-  </div>
-  <div *ngIf="tab=='lenderKind'">
-    <div class="card"><div class="card-title">ঋণদাতার ধরন — Multiple Entry <span class="step">Entry তে Dropdown এ যাবে</span></div><p class="hint">এখানে যা লিখবেন, Entry তে Tab 3 — বন্ধক / ঋণ এ Dropdown এ আসবে</p><table class="edit-table"><tr><th>Sl (Auto)</th><th>নাম (বাংলা) *</th><th>Name (English)</th><th>Code (Auto)</th><th></th></tr><tr *ngFor="let r of rows.LENDER_KIND; let i=index"><td><input type="number" [(ngModel)]="r.slNo" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><input [(ngModel)]="r.nameBn" [ngModelOptions]="{standalone:true}" placeholder="যেমন: ব্যাংক / এনজিও / সমিতি"></td><td><input [(ngModel)]="r.nameEn" [ngModelOptions]="{standalone:true}" placeholder="Name"></td><td><input [(ngModel)]="r.code" [ngModelOptions]="{standalone:true}" readonly class="auto"></td><td><button class="mini del" (click)="removeRow('LENDER_KIND', i)">X</button></td></tr></table><div class="row-btn"><button class="btn-ghost" (click)="addRow('LENDER_KIND')">+ আরেকটা Row</button><button class="btn-primary" (click)="saveBulk('LENDER_KIND')">সবগুলা Save</button></div></div>
-    <div class="card" *ngIf="lenderKinds.length"><div class="card-title">Saved — ঋণদাতার ধরন</div><table><tr><th>Sl</th><th>নাম</th><th>Code</th><th></th></tr><tr *ngFor="let m of lenderKinds"><td>{{m.slNo}}</td><td>{{m.nameBn||m.name}}</td><td>{{m.code}}</td><td class="right"><button class="mini edit" (click)="editMaster(m)">Edit</button><button class="mini del" (click)="deleteMaster(m.id)">Delete</button></td></tr></table></div>
-  </div>
-  </div>
-</div>
 <style>
 *{box-sizing:border-box}
-.setup-wrap{height:calc(100vh - 145px);max-width:1180px;margin:0 auto;background:#EEF1EF;border-radius:6px;font-family:'Hind Siliguri','Noto Serif Bengali',system-ui,serif;color:#1A2A24;display:flex;flex-direction:column;overflow:hidden}
-.setup-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px}
-.tabs{display:flex;flex-wrap:nowrap;gap:8px;padding:10px 14px;background:#fff;border-bottom:1px solid #D3D9D5;flex:0 0 auto;overflow-x:auto;scrollbar-width:thin}
-.tabs::-webkit-scrollbar{height:5px}.tabs::-webkit-scrollbar-thumb{background:#C6CDC9;border-radius:3px}
-.tabs button{flex:0 0 auto;background:#F2F4F3;border:1px solid #D3D9D5;border-radius:20px;padding:7px 14px 7px 7px;text-align:left;cursor:pointer;display:flex;gap:8px;align-items:center;color:#34453C;white-space:nowrap;min-height:40px}
-.tabs button{background:#F2F4F3;border:1px solid #D3D9D5;border-radius:8px;padding:12px;text-align:left;cursor:pointer;display:flex;gap:10px;align-items:center;color:#34453C}
-.tabs button:hover{border-color:#0B3D2E;background:#EAF0EC}
+.setup-wrap{height:calc(100vh - 145px);max-width:1220px;margin:0 auto;background:#F7F8F7;border-radius:10px;font-family:'Hind Siliguri','Noto Serif Bengali',system-ui,serif;color:#222;display:flex;flex-direction:column;border:1px solid #E2E5E2;overflow:hidden}
+.tabs{display:flex;flex-wrap:nowrap;gap:8px;padding:12px;background:#fff;border-bottom:1px solid #E2E5E2;flex:0 0 auto;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.tabs::-webkit-scrollbar{height:5px}.tabs::-webkit-scrollbar-thumb{background:#C6CDC9;border-radius:10px}
+.tabs button{flex:0 0 auto;background:#F1F3F1;border:1px solid #E2E5E2;border-radius:999px;padding:8px 14px 8px 8px;cursor:pointer;display:flex;gap:8px;align-items:center;color:#444;white-space:nowrap;min-height:38px}
+.tabs button:hover{border-color:#0B3D2E}
 .tabs button.active{background:#0B3D2E;color:#fff;border-color:#0B3D2E}
-.tabs button.active small{color:#D9E8DF}
-.tabs .num{width:26px;height:26px;min-width:26px;border-radius:50%;background:#fff;color:#0B3D2E;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0;border:1.5px solid #C6CDC9}
-.tabs button.active .num{background:#B9975B;color:#fff;border-color:#B9975B}
-.tabs button b{font-size:13px;display:inline;line-height:1}.tabs button small{display:inline;color:#6B7A72;font-size:11px;margin-left:6px}.tabs button.active small{color:#D9E8DF}
-.card{background:#fff;border:1px solid #B9C2BE;border-radius:6px;padding:0;margin-bottom:10px;overflow:hidden}
-.card-title{font-weight:700;font-size:15px;margin:0;padding:9px 14px;background:#EDF1EF;border-bottom:1px solid #B9C2BE;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#0B3D2E}
-.step{font-size:12px;color:#6B7A72;font-weight:500}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0;padding:0}
-.form-grid>div{display:flex;align-items:stretch;border-bottom:1.5px solid #9AA8A0}
-.form-grid>div>label{width:180px;min-width:180px;display:flex;align-items:center;background:#D3DAE0;padding:12px 14px;margin:0;font-size:14px;font-weight:700;border-right:1.5px solid #9AA8A0;color:#1A2A24}
-.form-grid input,.form-grid select,select{width:100%;padding:12px;border:1px solid #8A9790;border-radius:4px;outline:none;font-size:14px;background:#fff;margin:8px 10px}
-.form-grid select{cursor:pointer}
-select:focus,input:focus{border-color:#0B3D2E;box-shadow:0 0 0 2px rgba(11,61,46,.18);background:#F2F8F2}
-.card>select{margin:14px 18px;width:calc(100% - 36px);border:1px solid #8A9790;border-radius:4px;padding:12px;cursor:pointer}
-.auto{background:#F4F5F4}
-.btn-primary{background:#0B3D2E;color:#fff;border:0;padding:10px 20px;border-radius:6px;cursor:pointer;font-weight:700}
-.btn-ghost{background:#fff;border:1px solid #C6CDC9;padding:10px 16px;border-radius:6px;cursor:pointer;font-weight:700;color:#34453C}
-.row-btn{display:flex;justify-content:space-between;margin:0;padding:10px 14px;gap:10px;flex-wrap:wrap}
-/* Table — Row স্পষ্ট */
-table{width:100%;border-collapse:collapse;margin:0;font-size:14px}
-table th{background:#0B3D2E;color:#fff;text-align:left;padding:8px 10px;font-size:13.5px;font-weight:700;border:1px solid #0B3D2E}
-table td{padding:5px 7px;border:1px solid #9AA8A0;background:#fff;vertical-align:middle}
-table tr:nth-child(even) td{background:#F8FAF8}
-table tr:hover td{background:#EAF0EC}
-table.edit-table td input,table.edit-table td select{margin:0;width:100%;padding:8px 9px;border:1px solid #8A9790;border-radius:4px;font-size:14px;background:#fff;cursor:text}
-table.edit-table td select{cursor:pointer}
-table.edit-table td input:focus,table.edit-table td select:focus{border-color:#0B3D2E;background:#F2F8F2;box-shadow:0 0 0 2px rgba(11,61,46,.18)}
-table.edit-table td input.auto{background:#F4F5F4}
-table.edit-table td:last-child,table td.right{text-align:right;white-space:nowrap}
-.right{text-align:right;white-space:nowrap}
-.mini{border:1px solid #C6CDC9;padding:7px 11px;border-radius:4px;cursor:pointer;margin-left:6px;font-size:12.5px;font-weight:700;background:#fff}
-.mini.edit{background:#FFF8E1;border-color:#D9CFA8}.mini.del{background:#F3E9E9;color:#7A1F1F;border-color:#E2C9C9}
-.hint{font-size:13px;color:#6B7A72;margin:0;padding:12px 18px;background:#F8F9F8;border-bottom:1px solid #E3E7E4}
-.switch-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;font-weight:700;font-size:14.5px;cursor:pointer}
-.switch-row span{flex:1}
-.switch-row input{width:22px;height:22px;cursor:pointer;accent-color:#0B3D2E;margin:0}
-.mt{margin-top:0}
-.fixed-head{background:#FBF8EE}
-.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 2px 6px}
-.info-card{background:#fff;border:1px solid #B9C2BE;border-radius:6px;padding:0;overflow:hidden}
-.info-head{display:flex;gap:12px;align-items:center;padding:13px 16px;background:#EDF1EF;border-bottom:1px solid #B9C2BE}
-.info-head>span{width:40px;height:40px;min-width:40px;border-radius:50%;background:#0B3D2E;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
-.info-head h3{margin:0;font-size:16px}.info-head small{color:#6B7A72}
-.info-card>p{font-size:13.5px;line-height:1.6;color:#34453C;padding:12px 16px;margin:0}
-.info-row{display:flex;justify-content:space-between;gap:12px;padding:10px 16px;border-top:1px solid #E3E7E4;font-size:13px}
-.info-row b{color:#0B3D2E;white-space:nowrap}.info-row span{text-align:right;color:#1A2A24}
-@media(max-width:700px){.tabs{flex-wrap:nowrap}.form-grid{grid-template-columns:1fr}.form-grid>div{flex-direction:column}.form-grid>div>label{width:100%;border-right:0;border-bottom:1px solid #D3D9D5}.info-grid{grid-template-columns:1fr}.setup-scroll{padding:14px}.switch-row{flex-direction:row}}
+.tabs button.active small{color:#CDE0D4}
+.tabs .num{width:24px;height:24px;min-width:24px;border-radius:50%;background:#fff;color:#0B3D2E;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
+.tabs button.active .num{background:#fff;color:#0B3D2E}
+.tabs button b{font-size:13px}.tabs button small{font-size:11px;color:#777;margin-left:5px}
+.setup-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:14px 16px;scrollbar-width:thin}
+.setup-scroll::-webkit-scrollbar{width:8px}.setup-scroll::-webkit-scrollbar-thumb{background:#C6CDC9;border-radius:10px}.setup-scroll::-webkit-scrollbar-track{background:#F1F3F1}
+.card{background:#fff;border:1px solid #E2E5E2;border-radius:8px;margin-bottom:12px;overflow:hidden}
+.card-title{font-weight:700;font-size:14.5px;padding:12px 14px;background:#fff;border-bottom:1px solid #EDEDED;color:#222;display:flex;justify-content:space-between;align-items:center}
+.card-title .step{font-size:12px;color:#666;font-weight:500;background:#F1F3F1;padding:4px 9px;border-radius:999px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr}
+.form-grid>div{display:flex;align-items:center;border-bottom:1px solid #EEE}
+.form-grid>div>label{width:170px;min-width:170px;padding:11px 13px;font-size:13.5px;font-weight:600;color:#333;background:#FAFAFA;border-right:1px solid #EEE}
+.form-grid input,.form-grid select,select{width:100%;padding:10px 11px;border:1px solid #D5D9D5;border-radius:6px;outline:none;font-size:14px;background:#fff;margin:8px 10px}
+select:focus,input:focus{border-color:#0B3D2E}
+.card>select{margin:12px 14px;width:calc(100% - 28px);padding:11px}
+.auto{background:#F7F7F7}
+.btn-primary{background:#0B3D2E;color:#fff;border:0;padding:9px 18px;border-radius:6px;cursor:pointer;font-weight:700;font-size:13.5px}
+.btn-ghost{background:#fff;border:1px solid #D5D9D5;padding:9px 14px;border-radius:6px;cursor:pointer;font-weight:600;color:#333;font-size:13.5px}
+.row-btn{display:flex;justify-content:space-between;padding:10px 12px;gap:10px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+table th{background:#F1F3F1;color:#333;text-align:left;padding:0 12px;height:40px;font-size:13px;font-weight:700;border-bottom:1px solid #E2E5E2;white-space:nowrap}
+table td{padding:0 12px;height:42px;border-bottom:1px solid #EEE;background:#fff;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table tr:last-child td{border-bottom:0}
+table tr:hover td{background:#FAFAFA}
+table td:first-child,table th:first-child{width:60px;text-align:center}
+table td:last-child,table th:last-child{width:160px;text-align:right}
+table.edit-table td{height:44px;padding:4px 6px}
+table.edit-table td input,table.edit-table td select{margin:0;width:100%;height:32px;padding:0 8px;border:1px solid #D5D9D5;border-radius:5px;font-size:13.5px}
+.right{text-align:right}
+.mini{border:1px solid #D5D9D5;padding:0 11px;height:28px;border-radius:5px;cursor:pointer;margin-left:6px;font-size:12.5px;font-weight:600;background:#fff;line-height:26px}
+.mini.edit{color:#0B3D2E}.mini.del{color:#8B1A1A}
+.hint{font-size:13px;color:#666;padding:11px 14px;background:#FAFAFA;border-bottom:1px solid #EEE}
+.switch-row{display:flex;justify-content:space-between;align-items:center;padding:13px 14px;font-weight:600;font-size:14px;cursor:pointer}
+.switch-row input{width:20px;height:20px;accent-color:#0B3D2E;margin:0}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.info-card{background:#fff;border:1px solid #E2E5E2;border-radius:8px;overflow:hidden}
+.info-head{display:flex;gap:10px;align-items:center;padding:12px 14px;background:#F7F8F7;border-bottom:1px solid #EDEDED}
+.info-head>span{width:34px;height:34px;min-width:34px;border-radius:50%;background:#0B3D2E;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+.info-head h3{margin:0;font-size:14.5px}.info-head small{color:#666}
+.info-card>p{font-size:13.5px;line-height:1.6;color:#444;padding:11px 14px;margin:0}
+.info-row{display:flex;justify-content:space-between;gap:12px;padding:9px 14px;border-top:1px solid #F0F0F0;font-size:13px}
+.info-row b{color:#333;white-space:nowrap}
+@media(max-width:700px){.form-grid{grid-template-columns:1fr}.info-grid{grid-template-columns:1fr}}
+.confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+.confirm-box{background:#fff;width:100%;max-width:420px;border-radius:12px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.25);animation:pop .18s ease}
+@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+.confirm-head{padding:18px 20px 0;text-align:center}
+.confirm-icon{width:52px;height:52px;border-radius:50%;background:#EDF1EF;display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 10px}
+.confirm-head h3{margin:0;font-size:17px;color:#0B3D2E}
+.confirm-head p{margin:8px 0 0;color:#555;font-size:14px;line-height:1.6}
+.confirm-body{padding:16px 20px;background:#F8F9F8;border:1px solid #EDEDED;border-radius:8px;margin:16px 20px 0;font-size:13.5px;color:#444}
+.confirm-body b{color:#0B3D2E}
+.confirm-foot{display:flex;gap:10px;padding:16px 20px 20px}
+.btn-no{flex:1;background:#fff;border:1px solid #D5D9D5;padding:11px;border-radius:8px;cursor:pointer;font-weight:700;color:#333}
+.btn-yes{flex:1;background:#0B3D2E;color:#fff;border:0;padding:11px;border-radius:8px;cursor:pointer;font-weight:700}
+.btn-yes:disabled{opacity:.6;cursor:not-allowed}
+.success-toast{position:fixed;bottom:20px;right:20px;background:#0B3D2E;color:#fff;padding:12px 16px;border-radius:8px;z-index:10000;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.confirm-overlay{position:fixed;inset:0;background:rgba(18,30,24,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+.confirm-box.draggable{cursor:grab;user-select:none;will-change:transform}
+.confirm-box.draggable:active{cursor:grabbing}
+.confirm-box{background:#fff;width:680px;max-width:calc(100vw - 32px);border-radius:10px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.18);border-top:4px solid #0B3D2E}
+.confirm-head{display:flex;gap:14px;align-items:center;padding:16px 24px 0;text-align:left}
+.confirm-icon{width:40px;height:40px;min-width:40px;border-radius:50%;background:#EAF2EC;color:#0B3D2E;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800}
+.confirm-head h3{margin:0;font-size:16px;font-weight:700;color:#1A2A24;line-height:1.2}
+.confirm-head p{margin:3px 0 0;color:#555;font-size:14px;line-height:1.4}
+.confirm-head p b{color:#0B3D2E}
+.confirm-body{margin:10px 24px 0;padding:9px 12px;background:#F8F9F8;border:1px solid #EDEDED;border-radius:6px;font-size:13.5px;color:#444;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.confirm-body b{color:#0B3D2E}
+.confirm-foot{display:flex;gap:10px;justify-content:flex-end;padding:12px 24px 16px}
+.btn-no{background:#F1F3F1;border:1px solid #D5D9D5;padding:0 22px;border-radius:6px;cursor:pointer;font-weight:600;color:#333;font-size:14px;height:38px;min-width:130px}
+.btn-no:hover{background:#E8ECE8;border-color:#999}
+.btn-yes{background:#0B3D2E;color:#fff;border:0;padding:0 22px;border-radius:6px;cursor:pointer;font-weight:700;font-size:14px;height:38px;min-width:130px}
+.btn-yes:hover{background:#0E4D38}
+.btn-yes:disabled,.btn-no:disabled{opacity:.6;cursor:not-allowed}
+.btn-yes.delete{background:#8B1A1A}.btn-yes.delete:hover{background:#6F1414}
+.success-toast{position:fixed;bottom:20px;right:20px;background:#0B3D2E;color:#fff;padding:12px 16px;border-radius:8px;z-index:10000;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.success-toast.error{background:#8B1A1A}
+.tab-bar{display:flex;gap:8px;overflow-x:auto;padding:10px 14px;background:#fff;border-bottom:1px solid #E5E5E5;white-space:nowrap;scrollbar-width:thin}
+.tab-btn{flex:0 0 auto;display:flex;gap:6px;align-items:center;border:1px solid #E2E2E2;background:#F8F9F8;padding:9px 14px;border-radius:999px;cursor:pointer;font-size:13.5px;font-weight:600;color:#333}
+.tab-btn.active{background:#0B3D2E;color:#fff;border-color:#0B3D2E}
+.tab-btn small{font-weight:400;opacity:.8}
+.master-card{background:#fff;border:1px solid #E8E8E8;border-radius:10px;padding:16px;margin:14px}
+.master-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.master-head h3{margin:0;font-size:16px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{background:#EDF1EF;text-align:left;padding:9px 10px;font-size:13px}
+.tbl td{padding:7px 10px;border-bottom:1px solid #EEE}
+.tbl input,.tbl select{width:100%;padding:8px 10px;border:1px solid #D5D9D5;border-radius:6px;font-size:14px}
+.btn-add{background:#fff;border:1px solid #0B3D2E;color:#0B3D2E;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:600}
+.btn-save{background:#0B3D2E;color:#fff;border:0;padding:9px 20px;border-radius:6px;cursor:pointer;font-weight:700}
+.btn-del{background:#fff;border:1px solid #E0B4B4;color:#8B1A1A;padding:6px 10px;border-radius:6px;cursor:pointer}
+.btn-x{background:#fff;border:1px solid #DDD;padding:6px 10px;border-radius:6px;cursor:pointer}
+.sel-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.sel-row label{font-size:13px;color:#555;display:block;margin-bottom:4px}
+.sel-row select{padding:9px 12px;border:1px solid #D5D9D5;border-radius:6px;min-width:220px}
+.tabs,.tab-bar{display:grid !important;grid-template-columns:repeat(6,1fr) !important;gap:6px !important;flex-wrap:wrap !important;overflow-x:hidden !important;overflow-y:hidden !important;white-space:normal !important;padding:10px 12px !important;scrollbar-width:none !important}
+.tabs::-webkit-scrollbar,.tab-bar::-webkit-scrollbar{display:none !important}
+.tabs button,.tab-btn{flex:none !important;width:100% !important;min-width:0 !important;justify-content:center !important;padding:8px 6px !important;font-size:12.5px !important;white-space:normal !important;text-align:center !important;line-height:1.25 !important}
+.tabs button small,.tab-btn small{display:none !important}
+.tabs button b,.tab-btn b{font-size:12.5px !important}
+.page{display:flex;flex-direction:column;height:calc(100vh - 145px);overflow:hidden}
+.tab-bar,.tabs{position:sticky !important;top:0;z-index:50;flex:0 0 auto;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.05)}
+.setup-scroll{flex:1;overflow-y:auto}
+.page > div:not(.tab-bar){flex:1 1 auto;min-height:0;overflow-y:auto;padding:0 2px 14px;scrollbar-width:thin}
+.rent-note{font-size:13px;color:#666;margin:0 0 12px}
+.rent-badge{background:#EAF2EC;color:#0B3D2E;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.page,.setup-wrap,.setup-scroll,.master-card,.tab-bar,.tabs{max-width:100%;overflow-x:hidden !important}
+.sel-row{display:grid !important;grid-template-columns:repeat(auto-fit,minmax(180px,1fr)) !important;gap:10px !important;flex-wrap:wrap !important}
+.sel-row select{min-width:0 !important;width:100% !important}
+.tab-bar,.tabs{display:grid !important;grid-template-columns:repeat(auto-fit,minmax(130px,1fr)) !important;overflow-x:hidden !important}
+@media(max-width:700px){.tab-bar,.tabs{grid-template-columns:repeat(2,1fr) !important}}
+.master-card .tbl td select,.master-card .tbl td input{min-width:160px}
+.master-card .tbl th{white-space:normal !important}
 </style>
+<div class="page">
+<div class="tab-bar">
+<button class="tab-btn" [class.active]="tab==='location'" (click)="tab='location'"> Location <small>Circle → Ward → Moholla → Road</small></button>
+<button class="tab-btn" [class.active]="tab==='RENT'" (click)="tab='RENT'"> ভাড়া নির্ধারণ <small>ভাড়ার পদ্ধতি + কাঠামোর রেট</small></button>
+<button class="tab-btn" [class.active]="tab==='HOLDING_TYPE'" (click)="tab='HOLDING_TYPE';setMasterCategory('HOLDING_TYPE')"> Holding Type <small>ভবন + বাণিজ্যিক</small></button>
+<button class="tab-btn" [class.active]="tab==='HOLDING_USE'" (click)="tab='HOLDING_USE';setMasterCategory('HOLDING_USE')"> Holding ব্যবহার <small>ব্যবহারের ধরন</small></button>
+<button class="tab-btn" [class.active]="tab==='TAXPAYER_TYPE'" (click)="tab='TAXPAYER_TYPE';setMasterCategory('TAXPAYER_TYPE')"> করদাতার ধরন <small>করদাতা</small></button>
+<button class="tab-btn" [class.active]="tab==='HOLDING_STRUCTURE'" (click)="tab='HOLDING_STRUCTURE';setMasterCategory('HOLDING_STRUCTURE')"> হোল্ডিংয়ের শ্রেণি</button>
+<button class="tab-btn" [class.active]="tab==='ASSESSMENT_TYPE'" (click)="tab='ASSESSMENT_TYPE';setMasterCategory('ASSESSMENT_TYPE')"> মূল্যায়নের ধরন</button>
+<button class="tab-btn" [class.active]="tab==='BUILDING_KIND'" (click)="tab='BUILDING_KIND';setMasterCategory('BUILDING_KIND')"> ভবনের ধরন</button>
+<button class="tab-btn" [class.active]="tab==='CONSTRUCTION_KIND'" (click)="tab='CONSTRUCTION_KIND';setMasterCategory('CONSTRUCTION_KIND')"> কাঠামো</button>
+<button class="tab-btn" [class.active]="tab==='USE_KIND'" (click)="tab='USE_KIND';setMasterCategory('USE_KIND')"> ব্যবহার</button>
+<button class="tab-btn" [class.active]="tab==='OCCUPANCY_TYPE'" (click)="tab='OCCUPANCY_TYPE';setMasterCategory('OCCUPANCY_TYPE')"> ভাড়া / দখল</button>
+<button class="tab-btn" [class.active]="tab==='LENDER_KIND'" (click)="tab='LENDER_KIND';setMasterCategory('LENDER_KIND')"> ঋণদাতার ধরন</button>
+</div>
+<div *ngIf="tab==='location'">
+<div class="master-card">
+<div class="master-head"><h3>সার্কেল — Step 1</h3><button class="btn-save" (click)="openConfirm('CIRCLE')">সবগুলা Save</button></div>
+<table class="tbl"><tr><th style="width:80px">Sl (Auto)</th><th>নাম (বাংলা)*</th><th>Name (English)</th><th style="width:110px">Code (Auto)</th><th style="width:60px"></th></tr>
+<tr *ngFor="let r of rows['CIRCLE']; let i=index"><td>{{r.slNo}}</td><td><input [(ngModel)]="r.nameBn" placeholder="সার্কেলের নাম"></td><td><input [(ngModel)]="r.nameEn" placeholder="Name"></td><td><input [(ngModel)]="r.code"></td><td><button class="btn-x" (click)="removeRow('CIRCLE',i)">X</button></td></tr></table>
+<div style="margin-top:10px;display:flex;gap:10px"><button class="btn-add" (click)="addRow('CIRCLE')">+ Row যোগ করেন</button></div>
+<table class="tbl" style="margin-top:14px"><tr><th>Sl</th><th>নাম</th><th>Code</th><th></th></tr><tr *ngFor="let c of circles"><td>{{c.slNo}}</td><td>{{c.nameBn || c.nameEn}}</td><td>{{c.code}}</td><td><button class="btn-del" (click)="deleteCircle(c.id)">Delete</button></td></tr></table>
+</div>
+<div class="master-card">
+<div class="master-head"><h3>ওয়ার্ড — Step 2</h3><button class="btn-save" (click)="openConfirm('WARD')">সবগুলা Save</button></div>
+<div class="sel-row"><div><label>সার্কেল (যদি থাকে)</label><select [(ngModel)]="selCircle"><option value="">-- Circle --</option><option *ngFor="let c of circles" [value]="c.id">{{c.nameBn || c.nameEn}}</option></select></div></div>
+<table class="tbl"><tr><th style="width:80px">Sl (Auto)</th><th>ওয়ার্ড নং *</th><th>নাম (বাংলা)</th><th>Name (English)</th><th style="width:110px">Code (Auto)</th><th style="width:60px"></th></tr>
+<tr *ngFor="let r of rows['WARD']; let i=index"><td>{{r.slNo}}</td><td><input [(ngModel)]="r.wardNo" placeholder="যেমন: 2"></td><td><input [(ngModel)]="r.nameBn" placeholder="ওয়ার্ডের নাম"></td><td><input [(ngModel)]="r.nameEn" placeholder="Name"></td><td><input [(ngModel)]="r.code"></td><td><button class="btn-x" (click)="removeRow('WARD',i)">X</button></td></tr></table>
+<div style="margin-top:10px"><button class="btn-add" (click)="addRow('WARD')">+ Row যোগ করেন</button></div>
+<table class="tbl" style="margin-top:14px"><tr><th>Sl</th><th>ওয়ার্ড</th><th>নাম</th><th>সার্কেল</th><th>Code</th><th></th></tr><tr *ngFor="let w of wards"><td>{{w.slNo}}</td><td>{{getWardName(w.id)}}</td><td>{{w.nameBn || w.nameEn}}</td><td>{{getCircleName(w.circleId)}}</td><td>{{w.code}}</td><td><button class="btn-del" (click)="deleteWard(w.id)">Delete</button></td></tr></table>
+</div>
+<div class="master-card">
+<div class="master-head"><h3>মহল্লা — Step 3</h3><button class="btn-save" (click)="openConfirm('MOHOLLA')">সবগুলা Save</button></div>
+<div class="sel-row"><div><label>সার্কেল (যদি থাকে)</label><select [(ngModel)]="selCircle"><option value="">-- Circle --</option><option *ngFor="let c of circles" [value]="c.id">{{c.nameBn || c.nameEn}}</option></select></div><div><label>ওয়ার্ড * — ওই সার্কেলের</label><select [(ngModel)]="selWard" (change)="onWardChange()"><option value="">-- Ward --</option><option *ngFor="let w of getWardsForCircle(selCircle)" [value]="w.id">{{getWardName(w.id)}}</option></select></div></div>
+<table class="tbl"><tr><th style="width:80px">Sl (Auto)</th><th>নাম (বাংলা)*</th><th>Name (English)</th><th style="width:110px">Code (Auto)</th><th style="width:60px"></th></tr>
+<tr *ngFor="let r of rows['MOHOLLA']; let i=index"><td>{{r.slNo}}</td><td><input [(ngModel)]="r.nameBn" placeholder="মহল্লার নাম"></td><td><input [(ngModel)]="r.nameEn" placeholder="Name"></td><td><input [(ngModel)]="r.code"></td><td><button class="btn-x" (click)="removeRow('MOHOLLA',i)">X</button></td></tr></table>
+<div style="margin-top:10px"><button class="btn-add" (click)="addRow('MOHOLLA')">+ Row যোগ করেন</button></div>
+<table class="tbl" style="margin-top:14px"><tr><th>Sl</th><th>মহল্লা</th><th>ওয়ার্ড</th><th>সার্কেল</th><th>Code</th><th></th></tr><tr *ngFor="let m of allMohollas"><td>{{m.slNo}}</td><td>{{m.nameBn || m.nameEn}}</td><td>{{getWardName(m.wardId)}}</td><td>{{getCircleName(m.circleId)}}</td><td>{{m.code}}</td><td><button class="btn-del" (click)="deleteMoholla(m.id)">Delete</button></td></tr></table>
+</div>
+<div class="master-card">
+<div class="master-head"><h3>রাস্তা — Step 4</h3><button class="btn-save" (click)="openConfirm('ROAD')">সবগুলা Save</button></div>
+<div class="sel-row"><div><label>সার্কেল (যদি থাকে)</label><select [(ngModel)]="selRoadCircle"><option value="">-- Circle --</option><option *ngFor="let c of circles" [value]="c.id">{{c.nameBn || c.nameEn}}</option></select></div><div><label>ওয়ার্ড * — ওই সার্কেলের</label><select [(ngModel)]="selRoadWard" (change)="onRoadWardChange()"><option value="">-- Ward --</option><option *ngFor="let w of getWardsForCircle(selRoadCircle)" [value]="w.id">{{getWardName(w.id)}}</option></select></div><div><label>মহল্লা *</label><select [(ngModel)]="selMoholla" (change)="onMohollaChange()"><option value="">-- Moholla --</option><option *ngFor="let m of mohollas" [value]="m.id">{{m.nameBn || m.nameEn}}</option></select></div></div>
+<table class="tbl"><tr><th style="width:80px">Sl (Auto)</th><th>নাম (বাংলা)*</th><th>Name (English)</th><th style="width:110px">Code (Auto)</th><th style="width:60px"></th></tr>
+<tr *ngFor="let r of rows['ROAD']; let i=index"><td>{{r.slNo}}</td><td><input [(ngModel)]="r.nameBn" placeholder="রাস্তার নাম"></td><td><input [(ngModel)]="r.nameEn" placeholder="Name"></td><td><input [(ngModel)]="r.code"></td><td><button class="btn-x" (click)="removeRow('ROAD',i)">X</button></td></tr></table>
+<div style="margin-top:10px"><button class="btn-add" (click)="addRow('ROAD')">+ Row যোগ করেন</button></div>
+<table class="tbl" style="margin-top:14px"><tr><th>Sl</th><th>রাস্তা</th><th>মহল্লা</th><th>Code</th><th></th></tr><tr *ngFor="let r of allRoads"><td>{{r.slNo}}</td><td>{{r.nameBn || r.nameEn}}</td><td>{{getMohollaName(r.mohollaId)}}</td><td>{{r.code}}</td><td><button class="btn-del" (click)="deleteRoad(r.id)">Delete</button></td></tr></table>
+</div>
+</div>
+<div *ngIf="tab==='RENT'">
+<div class="master-card">
+<div class="master-head"><h3>ভাড়া নির্ধারণ — Master Setup</h3><span class="rent-badge">ডিফল্ট + Override + কাঠামোর রেট</span></div>
+<p class="rent-note">যেই এলাকায় আলাদা করে কিছু সেট নাই, সেখানে ডিফল্টটাই চলবে। প্রায়োরিটি: <b>রাস্তা &gt; মহল্লা &gt; ওয়ার্ড &gt; সার্কেল &gt; ডিফল্ট</b></p>
+<div class="sel-row" style="align-items:flex-end"><div><label>
+পৌরসভার ডিফল্ট ভাড়ার পদ্ধতি * — 🔒 এটা সবার জন্য, Override এটা বদলাতে পারবে না</label><select [(ngModel)]="defaultRentMethod"><option value="MANUAL">১. নিজ হাতে — MANUAL</option><option value="PER_SQFT">২. প্রতি স্কয়ার ফিট — PER_SQFT</option><option value="BY_AREA">৩. আয়তন হিসেবে — BY_AREA</option></select></div><div><button class="btn-save" (click)="saveDefaultRentMethod()">ডিফল্ট Save</button></div></div><div class="master-card" style="margin:14px 0 0" *ngIf="defaultRentMethod==='PER_SQFT' || rentMethodForLocation==='PER_SQFT'">
+<div class="master-head"><h3>কাঠামো অনুযায়ী PER_SQFT রেট</h3><button class="btn-save" (click)="saveRentStructureRates()">নতুন রেট Save</button></div>
+<p class="rent-note">PER_SQFT বাছছেন বলেই এই বক্সটা আসছে। টাইলস / RCC / আধাপাকা / কাঁচা-পাকা — যেই বাড়ি যেই কাঠামোর, ওই কাঠামোর রেট ধরবে।</p>
+<table class="tbl"><tr><th style="min-width:260px">কাঠামো * — পুরা নাম দেখবে</th><th style="min-width:200px">রেট — টাকা / প্রতি স্কয়ার ফিট *</th><th style="width:60px"></th></tr>
+<tr *ngFor="let r of rentStructureRates; let i=index" class="structure-edit-row">
+<!-- Save হওয়া Row — Text হিসাবে দেখাবে, সরাসরি Edit হবে না -->
+<td *ngIf="r.id && editingStructureIndex !== i"><b>{{rentStructureName(r.structureId)}}</b></td>
+<td *ngIf="r.id && editingStructureIndex !== i"><b>{{r.ratePerSqft}}</b> টাকা / sqft</td>
+<td *ngIf="r.id && editingStructureIndex !== i"><button class="btn-save" (click)="editRentStructureRate(i)" style="margin-right:6px">Edit</button><button class="btn-x" (click)="deleteRentStructureRate(i)">X</button></td>
+<!-- নতুন Row / Edit Mode এর Row — Dropdown + Input -->
+<td *ngIf="!r.id || editingStructureIndex === i"><select [(ngModel)]="r.structureId" style="min-width:240px"><option value="">-- কাঠামো বাছেন (যেমন: RCC / টাইলস / আধাপাকা) --</option><option *ngFor="let s of rentStructureOptions()" [value]="s.id">{{s.nameBn || s.nameEn}}<span *ngIf="s.code"> ({{s.code}})</span></option></select></td>
+<td *ngIf="!r.id || editingStructureIndex === i"><input type="number" [(ngModel)]="r.ratePerSqft" placeholder="যেমন: 12" style="min-width:180px"></td>
+<td *ngIf="!r.id || editingStructureIndex === i"><button class="btn-save" *ngIf="r.id" (click)="updateRentStructureRate(i)" style="margin-right:6px">Update</button><button class="btn-x" *ngIf="r.id" (click)="cancelEditRentStructureRate()" style="margin-right:6px">বাতিল</button><button class="btn-x" *ngIf="!r.id" (click)="deleteRentStructureRate(i)">X</button></td>
+</tr></table>
+<div style="margin-top:10px"><button class="btn-add" (click)="addRentStructureRate()">+ কাঠামো যোগ করেন</button></div>
+<p class="rent-note" style="margin:10px 0 0">উদাহরণ: RCC / টাইলস = ১২ টাকা/sqft, আধাপাকা = ৮ টাকা/sqft, কাঁচা-পাকা = ৫ টাকা/sqft — তাহলে ১০০০ sqft RCC বাড়ির ভাড়া = ১০০০ × ১২ = ১২,০০০ টাকা।</p>
+</div>
+<div class="master-card" style="margin:14px 0 0" *ngIf="defaultRentMethod!=='PER_SQFT' && rentMethodForLocation!=='PER_SQFT'">
+<p class="rent-note" style="margin:0">👉 এখন <b>{{defaultRentMethod === 'MANUAL' ? 'MANUAL — নিজ হাতে' : 'BY_AREA — আয়তন হিসেবে'}}</b> বাছা আছে, তাই কাঠামোর রেট লাগবে না। <b>PER_SQFT</b> বাছলেই কাঠামোর রেটের বক্সটা জাগবে।</p>
+</div>
+
+<div style="background:#F8F9F8;border:1px solid #EDEDED;border-radius:6px;padding:8px 12px;font-size:13px;margin-bottom:10px;color:#333"><b>বাছা হইছে:</b> {{rentChainLabel()}}</div>
+<div class="sel-row" style="align-items:flex-end;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px"><div><label>১. কোন লেভেল? *</label><select [(ngModel)]="rentScope" (change)="onRentScopeChange()"><option value="">-- লেভেল বাছেন --</option><option value="CIRCLE">সার্কেল</option><option value="WARD">ওয়ার্ড</option><option value="MOHOLLA">মহল্লা</option><option value="ROAD">রাস্তা</option></select></div><div *ngIf="rentScope"><label>২. সার্কেল (যদি থাকে)</label><select [(ngModel)]="rentCircleId" (change)="onRentCircleChange()"><option value="">-- সব সার্কেল --</option><option *ngFor="let c of circles" [value]="c.id">{{c.nameBn || c.nameEn}}</option></select></div><div *ngIf="rentScope==='WARD' || rentScope==='MOHOLLA' || rentScope==='ROAD'"><label>৩. ওয়ার্ড — কোন ওয়ার্ডের? *</label><select [(ngModel)]="rentWardId" (change)="onRentWardChange()"><option value="">-- ওয়ার্ড বাছেন --</option><option *ngFor="let w of rentWardList" [value]="w.id">{{w.label}}</option></select></div><div *ngIf="rentScope==='MOHOLLA' || rentScope==='ROAD'"><label>৪. মহল্লা — ওই ওয়ার্ডের *</label><select [(ngModel)]="rentMohollaId" (change)="onRentMohollaChange()" [disabled]="!rentWardId"><option value="">{{rentWardId ? '-- মহল্লা বাছেন --' : '-- আগে ওয়ার্ড বাছেন --'}}</option><option *ngFor="let m of rentMohollaList" [value]="m.id">{{m.label}}</option></select></div><div *ngIf="rentScope==='ROAD'"><label>৫. রাস্তা — ওই মহল্লার *</label><select [(ngModel)]="rentRoadId" [disabled]="!rentMohollaId"><option value="">{{rentMohollaId ? '-- রাস্তা বাছেন --' : '-- আগে মহল্লা বাছেন --'}}</option><option *ngFor="let r of rentRoadList" [value]="r.id">{{r.label}}</option></select></div></div>
+<div class="sel-row" style="align-items:flex-end"><div><label>এই এলাকায় ভাড়ার পদ্ধতি * — ডিফল্ট থেকে আলাদা হইলেই বাছেন</label><select [(ngModel)]="rentMethodForLocation"><option value="">-- ডিফল্ট থেকে আলাদা হইলে বাছেন --</option><option value="MANUAL">MANUAL — নিজ হাতে</option><option value="PER_SQFT">PER_SQFT — প্রতি স্কয়ার ফিট</option><option value="BY_AREA">BY_AREA — আয়তন হিসেবে</option></select>
+<p class="rent-note" style="margin:6px 0 0">👉 নিচে যাই বাছেন, <b>উপরের ডিফল্ট বদলাবে না</b>। ডিফল্ট থাকবে <b>{{rentMethodLabel(defaultRentMethod)}}</b> — শুধু এই এলাকাটা চলবে <b>{{rentMethodForLocation ? rentMethodLabel(rentMethodForLocation) : '— এখনো বাছা হয় নাই —'}}</b> দিয়ে।</p></div><div><button class="btn-save" (click)="saveRentOverride()">{{editingOverrideId ? 'Override Update' : 'Override Save'}}</button><button class="btn-x" *ngIf="editingOverrideId" (click)="cancelEditRentOverride()" style="margin-left:6px">Edit বাতিল</button></div><div style="align-self:center"><span style="font-size:12.5px;color:#666">ডিফল্ট এখন <b>{{rentMethodLabel(defaultRentMethod)}}</b> — এই এলাকা ডিফল্টের মতো চললে Override বসানোর দরকার নাই। শুধু যেই এলাকা ডিফল্ট থেকে <b>আলাদা</b> চলবে, ওই এলাকার জন্যই Override বসান।<br>যেমন: মহল্লা বাছলে আগে ওয়ার্ড বাছতে হবে, রাস্তা বাছলে আগে ওয়ার্ড → মহল্লা বাছতে হবে।<br><span *ngIf="rentMethodForLocation==='PER_SQFT'">👉 Override এ PER_SQFT বাছছেন — উপরে কাঠামো অনুযায়ী রেট বসাইতে হবে, নাহলে রেট পাবে না।</span><span *ngIf="rentMethodForLocation==='MANUAL'">👉 Override এ MANUAL বাছছেন — কাঠামোর রেট লাগবে না, নিজ হাতে ভাড়া বসবে।</span></span></div></div>
+<div *ngIf="editingOverrideId" style="background:#FFF8E1;border:1px solid #F5C542;border-radius:6px;padding:8px 12px;font-size:13px;margin:10px 0">✏️ Edit চলতেছে — {{rentLocationLabel({scope: rentScope, locationId: rentTargetLocationId()})}} — Update দিলে আগেরটাই বদলাবে, নতুন Row হবে না।</div><table class="tbl"><tr><th>Sl</th><th>লেভেল</th><th>এলাকা</th><th>ভাড়ার পদ্ধতি</th><th></th></tr><tr *ngFor="let r of rentOverrides; let i=index"><td>{{i+1}}</td><td>{{rentScopeLabel(r.scope)}}</td><td>{{rentLocationLabel(r)}}</td><td><b>{{rentMethodLabel(r.rentMethod)}}</b></td><td><button class="btn-save" (click)="editRentOverride(r)" style="margin-right:6px">Edit</button><button class="btn-del" (click)="deleteRentOverride(r.id)">Delete</button></td></tr><tr *ngIf="!rentOverrides.length"><td colspan="5" style="text-align:center;color:#888">এখনো কোনো Override সেট করা নাই — সব জায়গায় ডিফল্ট চলবে।</td></tr></table>
+</div>
+</div>
+<div *ngIf="tab!=='location' && tab!=='RENT'" class="master-card">
+<div class="master-head"><h3>{{getConfirmName()}} — Multiple Entry</h3><button class="btn-save" (click)="openConfirm(tab)">সবগুলা Save</button></div>
+<table class="tbl" *ngIf="tab==='HOLDING_TYPE'"><tr><th>ভবন / দখল *</th><th>বাণিজ্যিক / অবাণিজ্যিক</th><th style="width:80px">Sl</th><th style="width:110px">Code</th><th style="width:60px"></th></tr>
+<tr *ngFor="let r of rows['HOLDING_TYPE']; let i=index"><td><select [(ngModel)]="r.base"><option value="">-- Select --</option><option *ngFor="let b of baseTypes" [value]="b">{{b}}</option></select></td><td><select [(ngModel)]="r.commercial"><option value="">-- Select --</option><option *ngFor="let c of commercialTypes" [value]="c">{{c}}</option></select></td><td>{{r.slNo}}</td><td><input [(ngModel)]="r.code"></td><td><button class="btn-x" (click)="removeRow('HOLDING_TYPE',i)">X</button></td></tr></table>
+<table class="tbl" *ngIf="tab!=='HOLDING_TYPE'"><tr><th style="width:80px">Sl (Auto)</th><th>নাম (বাংলা)*</th><th>Name (English)</th><th style="width:110px">Code (Auto)</th><th style="width:60px"></th></tr>
+<tr *ngFor="let r of rows[tab]; let i=index"><td>{{r.slNo}}</td><td><input [(ngModel)]="r.nameBn" placeholder="নাম লিখেন"></td><td><input [(ngModel)]="r.nameEn" placeholder="Name"></td><td><input [(ngModel)]="r.code"></td><td><button class="btn-x" (click)="removeRow(tab,i)">X</button></td></tr></table>
+<div style="margin-top:10px"><button class="btn-add" (click)="addRow(tab)">+ Row যোগ করেন</button></div>
+<table class="tbl" style="margin-top:14px"><tr><th>Sl</th><th>নাম</th><th>Code</th><th></th></tr><tr *ngFor="let m of getListByCat(tab)"><td>{{m.slNo}}</td><td>{{m.nameBn || m.nameEn}}</td><td>{{m.code}}</td><td><button class="btn-del" (click)="deleteMaster(m.id)">Delete</button></td></tr></table>
+</div>
+</div>
+<div class="confirm-overlay" *ngIf="showConfirm" (click)="confirmNo()">
+<div class="confirm-box draggable" [style.transform]="'translate(' + dragX + 'px,' + dragY + 'px)'" (mousedown)="startDrag($event)" (click)="$event.stopPropagation()" title="ধরে সরাতে পারবেন">
+<div class="confirm-head"><div class="confirm-icon">{{ confirmMode==='DELETE' ? '!' : '?' }}</div><div><h3>{{ confirmMode==='DELETE' ? 'Are you sure to delete?' : 'Are you sure?' }}</h3><p *ngIf="confirmMode==='SAVE'">আপনি কি <b>{{ getConfirmName() }}</b> Save করতে চান?</p><p *ngIf="confirmMode==='DELETE'">আপনি কি <b>{{ getDeleteLabel() }}</b> Delete করতে চান?</p></div></div>
+<div class="confirm-body" *ngIf="confirmMode==='SAVE' && pendingCount>0">মোট <b>{{ pendingCount }} টা</b> {{ getConfirmName() }} Save হবে।<br><span *ngIf="pendingWard">Ward: <b>{{ getWardName(pendingWard) }}</b></span><span *ngIf="pendingMoholla"> &nbsp;|&nbsp; Moholla: <b>{{ getMohollaName(pendingMoholla) }}</b></span></div>
+<div class="confirm-body" *ngIf="confirmMode==='DELETE'">এই তথ্যটা মুছে গেলে আর ফেরত আসবে না।</div>
+<div class="confirm-foot"><button class="btn-no" (click)="confirmNo()" [disabled]="saving">No, Cancel</button><button class="btn-yes" [class.delete]="confirmMode==='DELETE'" (click)="confirmYes()" [disabled]="saving">{{ saving ? 'Please wait...' : (confirmMode==='DELETE' ? 'Yes, Delete' : 'Yes, Save') }}</button></div>
+</div></div>
+<div class="success-toast" [class.error]="_toastError" *ngIf="showSuccess"> {{ successMsg }}</div>
