@@ -1,12 +1,12 @@
-<div class="entry-wrap">
-  
-  <div class="entry-scroll">
-
-  <!-- ===== হোল্ডিং — Image এর মতো Table Design ===== -->
-  <div class="card"><div class="card-title">⦿ হোল্ডিং তালিকা</div>
+<div class="biz-wrap">
+  <div class="biz-title">⊙ হোল্ডিং এন্ট্রি</div>
+  <div class="biz-scroll">
+  <div class="plain-box">
     <table class="form-table">
       <tr><td class="lbl">করদাতা নাম *</td><td colspan="3"><div class="search-row"><input [(ngModel)]="citizenQuery" [ngModelOptions]="{standalone:true}" (input)="searchCitizen()" placeholder="নাম / মোবাইল / NID দিয়ে খুঁজুন"><button type="button" class="btn-add" (click)="searchCitizen()">🔍 খুঁজুন</button></div><div class="suggest" *ngIf="citizenResults.length"><button type="button" *ngFor="let c of citizenResults" (click)="selectCitizen(c)"><b>{{c.fullName||c.nameBn||c.name}}</b> — {{c.mobile||c.phone}} <span *ngIf="c.nid">— NID: {{c.nid}}</span></button></div><p class="hint" *ngIf="selectedCitizen">✓ বাছাই: <b>{{selectedCitizen.fullName||selectedCitizen.nameBn||selectedCitizen.name}}</b> — {{selectedCitizen.mobile||selectedCitizen.phone}}</p></td></tr>
-      <tr><td class="lbl">হোল্ডিং নং *</td><td><input [(ngModel)]="form.holdingNo" [ngModelOptions]="{standalone:true}"></td><td class="lbl">পুরানো হোল্ডিং নং</td><td><input [(ngModel)]="form.oldHoldingNo" [ngModelOptions]="{standalone:true}"></td></tr>
+      <tr><td class="lbl">হোল্ডিং নং *</td><td colspan="3"><div class="holding3"><input [(ngModel)]="form.holdingNoA" [ngModelOptions]="{standalone:true}" placeholder="যেমন: ০১" (input)="joinHoldingNo()"><span>—</span><input [(ngModel)]="form.holdingNoB" [ngModelOptions]="{standalone:true}" placeholder="০০১" (input)="joinHoldingNo()"><span>—</span><input [(ngModel)]="form.holdingNoC" [ngModelOptions]="{standalone:true}" placeholder="০১" (input)="joinHoldingNo()"></div></td></tr>
+      <tr><td class="lbl">হোল্ডিং নাম *</td><td colspan="3"><input [(ngModel)]="form.holdingName" [ngModelOptions]="{standalone:true}" placeholder="যেমন: রহিমা ভিলা / শাপলা আমিন বাড়ি"></td></tr>
+      <tr><td class="lbl">পুরানো হোল্ডিং নং</td><td colspan="3"><input [(ngModel)]="form.oldHoldingNo" [ngModelOptions]="{standalone:true}" placeholder="থাকলে দিন — না থাকলে খালি রাখুন"></td></tr>
       <tr><td class="lbl">রাস্তার অবস্থান</td><td colspan="3"><select [(ngModel)]="form.roadProximity" [ngModelOptions]="{standalone:true}" (change)="recalculateAllStructures()"><option value="MAIN_ROAD">প্রধান সড়কের পাশে (Main Road)</option><option value="LANE_WITHIN_300FT">গলির ৩০০ ফুটের ভেতরে</option><option value="LANE_OUTSIDE_300FT">গলির ৩০০ ফুটের বাইরে</option></select></td></tr>
       <tr><td class="lbl">সার্কেল</td><td><select [(ngModel)]="form.circleNodeId" [ngModelOptions]="{standalone:true}" (change)="onCircleChange()"><option value="">-- নির্বাচন --</option><option *ngFor="let c of circles" [value]="c.id">{{c.nameBn||c.name}}</option></select></td><td class="lbl">ওয়ার্ড *</td><td><select [(ngModel)]="form.wardNodeId" [ngModelOptions]="{standalone:true}" (change)="onWardChange()"><option value="">-- নির্বাচন --</option><option *ngFor="let w of wards" [value]="w.id">{{w.nameBn||w.name}}</option></select></td></tr>
       <tr><td class="lbl">মহল্লা</td><td><select [(ngModel)]="form.mohollaId" [ngModelOptions]="{standalone:true}" (change)="onMohollaChange()"><option value="">-- নির্বাচন --</option><option *ngFor="let m of mohollas" [value]="m.id">{{m.nameBn||m.name}}</option></select></td><td class="lbl">রাস্তা</td><td><select [(ngModel)]="form.roadNodeId" [ngModelOptions]="{standalone:true}"><option value="">-- নির্বাচন --</option><option *ngFor="let r of roads" [value]="r.id">{{r.nameBn||r.name}}</option></select></td></tr>
@@ -16,45 +16,55 @@
       <tr><td class="lbl">মূল্যায়নের তারিখ *</td><td><input type="date" [(ngModel)]="form.assessmentDate" [ngModelOptions]="{standalone:true}"></td><td class="lbl">হোল্ডিং নোট ✍</td><td><input [(ngModel)]="form.holdingNote" [ngModelOptions]="{standalone:true}" placeholder="যেমন: পুরাতন বাড়ি — ২য় তলায় মালিক থাকে"></td></tr>
     </table>
   </div>
-
-  <!-- ===== দখলের ধরন ও ছাড় — একই Table Design ===== -->
-  <div class="card"><div class="card-title">⦿ দখলের ধরন ও ছাড় <span class="step">১ম পেজ — করদাতার ক্ষেত্রে</span></div>
+  <div class="plain-box">
     <table class="form-table">
-      <tr><td class="lbl">দখলের ধরন (Occupancy Status) *</td><td><select [(ngModel)]="form.occupancyStatus" [ngModelOptions]="{standalone:true}"><option value="">-- নির্বাচন --</option><option value="OWNER_OCCUPIED">নিজে থাকে (মালিক দখল)</option><option value="RENTED">ভাড়া দেওয়া</option><option value="MIXED">আংশিক ভাড়া + আংশিক দখল (Mixed)</option><option value="VACANT_LAND">খালি জমি</option><option value="UNDER_CONSTRUCTION">নির্মাণাধীন ভবন</option></select></td><td class="lbl">ছাড়প্রাপ্ত প্রতিষ্ঠান?</td><td><select [(ngModel)]="form.isExempted" [ngModelOptions]="{standalone:true}"><option value="NO">না</option><option value="YES">হ্যাঁ</option></select><p class="hint">Default — না। হ্যাঁ দিলে — নিচে Entry দিতে হবে।</p></td></tr>
-      <tr><td class="lbl">আংশিক ভাড়া + আংশিক দখল (Mixed)?</td><td><select [(ngModel)]="form.isMixedOccupancy" [ngModelOptions]="{standalone:true}"><option value="NO">না</option><option value="YES">হ্যাঁ</option></select><p class="hint">Default — না। হ্যাঁ দিলে — নিচে Entry দিতে হবে।</p></td><td class="lbl" *ngIf="form.occupancyStatus==='VACANT_LAND'||form.occupancyStatus==='UNDER_CONSTRUCTION'">ফ্ল্যাট রেট (টাকা)</td><td *ngIf="form.occupancyStatus==='VACANT_LAND'||form.occupancyStatus==='UNDER_CONSTRUCTION'"><input type="number" [(ngModel)]="form.flatRate" [ngModelOptions]="{standalone:true}" placeholder="Settings থেকে নির্ধারিত ফ্ল্যাট রেট"><p class="hint">খালি জমি / নির্মাণাধীন — নির্ধারিত ফ্ল্যাট রেটে বার্ষিক কর হবে।</p></td><td class="lbl" *ngIf="form.occupancyStatus!=='VACANT_LAND'&&form.occupancyStatus!=='UNDER_CONSTRUCTION'"></td><td *ngIf="form.occupancyStatus!=='VACANT_LAND'&&form.occupancyStatus!=='UNDER_CONSTRUCTION'"></td></tr>
-      <tr *ngIf="form.isExempted==='YES'"><td class="lbl">ছাড়প্রাপ্ত প্রতিষ্ঠানের ধরন</td><td><select [(ngModel)]="form.exemptedType" [ngModelOptions]="{standalone:true}"><option value="">-- নির্বাচন --</option><option value="MOSQUE">মসজিদ</option><option value="TEMPLE">মন্দির</option><option value="CHURCH">গির্জা</option><option value="CHARITY">দাতব্য প্রতিষ্ঠান</option><option value="OTHER">অন্যান্য</option></select></td><td class="lbl">ছাড়ের নোট</td><td><input [(ngModel)]="form.exemptedNote" [ngModelOptions]="{standalone:true}" placeholder="যেমন: মসজিদ — ছাড়প্রাপ্ত"><p class="hint">ছাড়প্রাপ্ত হলে — বার্ষিক মূল্যায়ন ও ট্যাক্স — ০ হবে।</p></td></tr>
-      <tr *ngIf="form.isMixedOccupancy==='YES'"><td class="lbl">মালিকের দখলে (বর্গফুট)</td><td><input type="number" [(ngModel)]="form.mixedOwnerArea" [ngModelOptions]="{standalone:true}" placeholder="যেমন: ১৫০০"></td><td class="lbl">ভাড়া দেওয়া (বর্গফুট)</td><td><input type="number" [(ngModel)]="form.mixedRentedArea" [ngModelOptions]="{standalone:true}" placeholder="যেমন: ১৫০০"></td></tr>
-      <tr *ngIf="form.isMixedOccupancy==='YES'"><td class="lbl">Mixed নোট</td><td colspan="3"><input [(ngModel)]="form.mixedNote" [ngModelOptions]="{standalone:true}" placeholder="যেমন: ৩০০০ বর্গফুট — ২টা Row তে ভাগ"><p class="hint">Mixed: ১টা ফ্লোর — ২টা আলাদা Row / ইউনিট হিসেবে ক্যালকুলেট হবে — শেষে যোগ হবে। যেমন: ৩০০০ বর্গফুট ফ্লোর — মালিক ১৫০০ + ভাড়া ১৫০০।</p></td></tr>
+      <tr><td class="lbl">ছাড়প্রাপ্ত প্রতিষ্ঠান?</td><td><select [(ngModel)]="form.isExempted" [ngModelOptions]="{standalone:true}" (change)="onExemptedChange()"><option value="NO">না</option><option value="YES">হ্যাঁ</option></select><p class="hint">Default — না।</p></td></tr>
+      <tr *ngIf="form.isExempted==='YES'" class="exempt-row"><td class="lbl">ছাড়প্রাপ্ত প্রতিষ্ঠানের ধরন *</td><td><select [(ngModel)]="form.exemptedType" [ngModelOptions]="{standalone:true}"><option value="">-- নির্বাচন --</option><option value="MOSQUE">মসজিদ</option><option value="TEMPLE">মন্দির</option><option value="CHURCH">গির্জা</option><option value="CHARITY">দাতব্য প্রতিষ্ঠান</option><option value="OTHER">অন্যান্য</option></select></td></tr>
     </table>
   </div>
-
-  <div class="card" style="text-align:right"><button type="button" class="btn-save" (click)="save()" [disabled]="saving">{{saving ? 'সেভ হচ্ছে...' : 'সব সেভ করুন ✅'}}</button><p class="hint" *ngIf="savedMsg">{{savedMsg}}</p></div>
-  </div><!-- /entry-scroll -->
+  <div class="plain-box" style="text-align:right"><button type="button" class="btn-save" (click)="save()" [disabled]="saving">{{saving ? 'সেভ হচ্ছে...' : 'সব সেভ করুন ✅'}}</button><p class="hint" *ngIf="savedMsg">{{savedMsg}}</p></div>
+  </div>
 </div>
-
+<!-- ===== Confirm Dialog — entry-wrap এর বাইরে — নাইলে overflow:hidden এ আটকায় ===== -->
+<div class="confirm-backdrop" *ngIf="showConfirm" (click)="closeConfirm()">
+  <div class="confirm-box" (click)="$event.stopPropagation()">
+    <div class="confirm-head">হোল্ডিং সেভ করবেন?</div>
+    <div class="confirm-body">
+      <p><b>হোল্ডিং নং:</b> {{form.holdingNo}}</p>
+      <p><b>করদাতা:</b> {{selectedCitizen?.fullName || selectedCitizen?.nameBn || selectedCitizen?.name}}</p>
+      <p class="confirm-note">Yes চাপলে Data Save হবে, তারপর Server থেকে আবার Load হবে।</p>
+    </div>
+    <div class="confirm-btns">
+      <button type="button" class="btn-no" (click)="closeConfirm()">না</button>
+      <button type="button" class="btn-yes" (click)="confirmSave()">হ্যাঁ, সেভ করুন ✅</button>
+    </div>
+  </div>
+</div>
 <style>
-/* ===== BizRunner Style - Table Form | Govt Professional =====
-   Label Cell: #DCE6F1 (হালকা নীল) | Input Cell: #FFFFFF | Border: #B9C6D4 */
 *{box-sizing:border-box}
-.entry-wrap{position:relative;width:100%;height:calc(100vh - 145px);max-width:1180px;margin:0 auto;padding:0;background:#EEF1EF;border-radius:6px;font-family:'Hind Siliguri','Noto Serif Bengali',system-ui,serif;color:#1A2A24;display:flex;flex-direction:column;overflow:hidden}
-
-
-
-.muni{font-weight:700}.muni-dot{display:inline-block;width:8px;height:8px;background:#B9975B;margin-right:8px}
-.card{background:#fff;border:1px solid #D3D9D5;border-radius:6px;padding:20px;margin-bottom:14px}
-.card-title{font-weight:700;font-size:16px;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid #E3E7E4;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#0B3D2E}.step{font-size:12px;color:#6B7A72;font-weight:500}
-/* --- Image এর মতো Table --- */
+.biz-wrap{width:100%;max-width:1180px;margin:0 auto;padding:8px 12px 20px;background:#fff;font-family:'Hind Siliguri','Noto Serif Bengali',system-ui,serif;color:#333}
+.biz-title{font-size:17px;font-weight:700;color:#1B7A3D;padding:10px 4px 12px;border-bottom:1px solid #e5e5e5;margin-bottom:12px}
+.biz-scroll{padding:0}
+.plain-box{border:1px solid #e5e5e5;padding:14px 12px;margin-bottom:12px;background:#fff}
 .form-table{width:100%;border-collapse:collapse}
-.form-table td{border:1px solid #B9C6D4;padding:0;vertical-align:middle}
-.form-table td.lbl{width:18%;background:#DCE6F1;color:#1A2A24;font-size:13px;font-weight:700;text-align:right;padding:10px 12px;white-space:nowrap}
-.form-table td:not(.lbl){width:32%;background:#fff;padding:6px 8px}
-.form-table input,.form-table select{width:100%;padding:9px 10px;border:1px solid #C6CDC9;border-radius:3px;font-size:14px;background:#fff;color:#1A2A24}
-.form-table input:focus,.form-table select:focus{outline:none;border-color:#0B3D2E;box-shadow:0 0 0 2px rgba(11,61,46,.12)}
-.hint{font-size:12.5px;color:#6B7A72;margin:8px 0}
+.form-table td{padding:5px 6px;vertical-align:middle;border:0}
+.form-table td.lbl{width:15%;text-align:center;font-size:13.5px;font-weight:600;color:#333;white-space:normal;line-height:1.35}
+.form-table td:not(.lbl){background:#fff}
+.form-table input,.form-table select{width:100%;height:30px;padding:4px 8px;border:1px solid #ccc;border-radius:2px;font-size:13.5px;background:#fff;color:#333}
+.form-table input:focus,.form-table select:focus{outline:none;border-color:#1B7A3D}
+.holding3{display:flex;align-items:center;gap:6px}.holding3 input{flex:1;text-align:center;font-weight:700}.holding3 span{font-weight:700;color:#333}
+.hint{font-size:12.5px;color:#666;margin:6px 0;font-weight:500}
 .search-row{display:flex;gap:8px}.search-row input{flex:1}.search-row button{white-space:nowrap}
-.suggest{display:flex;flex-direction:column;gap:6px;margin-top:8px}.suggest button{text-align:left;background:#F8F9F8;border:1px solid #D3D9D5;padding:10px;border-radius:4px;cursor:pointer}
-.btn-add{background:#0B3D2E;color:#fff;border:0;padding:11px 18px;border-radius:4px;cursor:pointer;font-weight:700}.btn-add:hover{background:#0E4E3A}
-.btn-save{background:#0B3D2E;color:#fff;border:0;padding:12px 24px;border-radius:4px;cursor:pointer;font-weight:700}.btn-save:hover{background:#0E4E3A}
-.entry-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 20px 20px}
-@media(max-width:700px){.form-table,.form-table tr,.form-table td{display:block;width:100%}.form-table td.lbl{text-align:left}}
+.suggest{display:flex;flex-direction:column;gap:4px;margin-top:6px}.suggest button{text-align:left;background:#fff;border:1px solid #ddd;padding:8px;border-radius:2px;cursor:pointer}
+.btn-add{background:#fff;border:1px solid #ccc;padding:6px 14px;border-radius:2px;cursor:pointer;font-size:13.5px;color:#333}.btn-add:hover{border-color:#1B7A3D;color:#1B7A3D}
+.btn-save{background:#1B7A3D;color:#fff;border:0;padding:8px 22px;border-radius:3px;cursor:pointer;font-weight:700;font-size:14px}
+.confirm-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999}
+.confirm-box{background:#fff;border-radius:6px;width:420px;max-width:92vw;box-shadow:0 10px 30px rgba(0,0,0,.3);overflow:hidden}
+.confirm-head{font-size:16px;font-weight:700;color:#1B7A3D;padding:14px 18px 6px}
+.confirm-body{padding:8px 18px 14px;font-size:14px;line-height:1.7}
+.confirm-note{color:#666;font-size:13px}
+.confirm-btns{display:flex;justify-content:flex-end;gap:10px;padding:0 18px 16px}
+.btn-no{background:#fff;border:1px solid #ccc;padding:8px 16px;border-radius:3px;font-weight:700;cursor:pointer}
+.btn-yes{background:#1B7A3D;color:#fff;border:0;padding:8px 18px;border-radius:3px;font-weight:700;cursor:pointer}
+@media(max-width:700px){.form-table,.form-table tr,.form-table td{display:block;width:100%}.form-table td.lbl{text-align:left}.holding3{flex-direction:row}}
 </style>

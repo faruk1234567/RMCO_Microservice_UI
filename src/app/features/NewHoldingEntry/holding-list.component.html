@@ -1,0 +1,90 @@
+<div class="biz-wrap">
+  <div class="biz-title">⊙ হোল্ডিং তালিকা</div>
+  <!-- ===== Search — BizRunner Sample অনুযায়ী — Plain, No Blue Label ===== -->
+  <div class="search-box">
+    <table class="search-table">
+      <tr><td class="lbl">হোল্ডিং নং</td><td><input [(ngModel)]="f.holdingNo" [ngModelOptions]="{standalone:true}" placeholder=""></td><td class="lbl">হোল্ডিং নাম</td><td><input [(ngModel)]="f.holdingName" [ngModelOptions]="{standalone:true}" placeholder=""></td><td rowspan="3" class="search-btn-cell"><button type="button" class="btn-search" (click)="search()">অনুসন্ধান</button></td></tr>
+      <tr><td class="lbl">রাস্তা নাম এবং নাম</td><td><input [(ngModel)]="f.roadName" [ngModelOptions]="{standalone:true}" placeholder=""></td><td class="lbl">ওয়ার্ড নং</td><td><select [(ngModel)]="f.wardNo" [ngModelOptions]="{standalone:true}"><option value="">--------</option><option *ngFor="let w of wards" [value]="w.id">{{w.nameBn||w.name}}</option></select></td></tr>
+      <tr><td class="lbl">মালিকানা</td><td><input [(ngModel)]="f.owner" [ngModelOptions]="{standalone:true}" placeholder=""></td><td class="lbl">Holding status</td><td><select [(ngModel)]="f.holdingStatus" [ngModelOptions]="{standalone:true}"><option value="">--------</option><option value="Live">Live</option><option value="Inactive">Inactive</option></select></td></tr>
+      <tr><td class="lbl">অনুমোদিত অবস্থা</td><td><select [(ngModel)]="f.approvalStatus" [ngModelOptions]="{standalone:true}"><option value="">--------</option><option value="অনুমোদিত">অনুমোদিত</option><option value="অনুমোদন অপেক্ষমান">অনুমোদন অপেক্ষমান</option></select></td><td></td><td style="text-align:right"><button type="button" class="btn-reset" (click)="resetSearch()">রিসেট</button></td></tr>
+    </table>
+  </div>
+  <p class="count-line" *ngIf="!loadMsg">মোট Entry: <b>{{filtered.length}}</b> টি &nbsp;|&nbsp; পেজ {{page}} / {{totalPages}} &nbsp;|&nbsp; প্রতি পেজে ১০টি</p>
+  <p class="count-line" *ngIf="loadMsg">{{loadMsg}}</p>
+  <!-- ===== List Table — BizRunner Sample অনুযায়ী — Halka Header, Chikon Line ===== -->
+  <table class="biz-table">
+    <thead><tr><th>হোল্ডিং নং</th><th>হোল্ডিং নাম</th><th>রাস্তা নাম এবং নাম</th><th>ওয়ার্ড নং</th><th>মালিকানা</th><th>Holding status</th><th>অনুমোদিত অবস্থা</th></tr></thead>
+    <tbody>
+      <tr *ngFor="let r of pageRows" class="row-link"><td><b>{{r.holdingNo}}</b></td><td class="link-cell" (click)="openRow(r)">{{holdingName(r)}}</td><td>{{roadName(r)}}</td><td>{{wardName(r)}}</td><td class="link-cell" (click)="openCitizen(r, $event)">{{ownerName(r)}}</td><td>{{r.holdingStatus || 'Live'}}</td><td>{{r.approvalStatus || r.approval_status || '—'}}</td></tr>
+      <tr *ngIf="!loading && !pageRows.length"><td colspan="7" style="text-align:center;padding:18px">কোনো Data নাই</td></tr>
+      <tr *ngIf="loading"><td colspan="7" style="text-align:center;padding:18px">লোড হইতেছে...</td></tr>
+    </tbody>
+  </table>
+  <!-- ===== Pagination — BizRunner অনুযায়ী — Choto Box, Majhkhane ===== -->
+  <div class="pager"><button type="button" (click)="goPage(page-1)" [disabled]="page<=1">‹</button><button type="button" *ngFor="let p of pages" (click)="goPage(p)" [class.active]="p===page">{{p}}</button><button type="button" (click)="goPage(page+1)" [disabled]="page>=totalPages">›</button></div>
+
+  <!-- ===== ব্যবহারকারীর বৃত্তান্ত — মালিকানায় Click করলে ===== -->
+  <div class="popup-backdrop" *ngIf="citizenView" (click)="closeCitizen()">
+    <div class="popup-box" (click)="$event.stopPropagation()">
+      <div class="popup-head"><span>ব্যবহারকারীর বৃত্তান্ত</span><button type="button" class="popup-x" (click)="closeCitizen()">✕</button></div>
+      <div class="popup-title">⊙ ব্যবহারকারীর বৃত্তান্ত</div>
+      <table class="popup-table" *ngIf="!citizenViewLoading">
+        <tr><td class="lbl">আইডি</td><td>{{citizenView.mobile || citizenView.id || '—'}}</td></tr>
+        <tr><td class="lbl">নাম(English)</td><td>{{citizenView.nameEn || citizenView.nameBn || citizenView.taxpayerName || '—'}}</td></tr>
+        <tr><td class="lbl">নাম(বাংলা)</td><td>{{citizenView.nameBn || citizenView.nameEn || citizenView.taxpayerName || '—'}}</td></tr>
+        <tr><td class="lbl">বৈদ্যুতিক বাড়ি/ চিঠি</td><td>{{citizenView.email || '—'}}</td></tr>
+        <tr><td class="lbl">মোবাইল নাম্বার</td><td>{{citizenView.mobile || '—'}}</td></tr>
+        <tr><td class="lbl">জাতীয় পরিচয়পত্র</td><td>{{citizenView.nid || '—'}}</td></tr>
+        <tr><td class="lbl">জন্ম তারিখ</td><td>{{citizenView.dateOfBirth ? (citizenView.dateOfBirth | slice:0:10) : '—'}}</td></tr>
+        <tr><td class="lbl">পৌরসভা</td><td>{{citizenView.municipalityName || (citizenView.municipalityId ? 'Municipality-' + citizenView.municipalityId : '—')}}</td></tr>
+        <tr><td class="lbl">ব্যবহারের ধরন</td><td>{{citizenView.holdingUse || citizenView.taxpayerType || 'ব্যক্তিগত'}}</td></tr>
+        <tr><td class="lbl">অবস্থা</td><td>{{citizenView.verificationStatus || 'ব্যবহার'}}</td></tr>
+      </table>
+      <p *ngIf="citizenViewLoading" style="padding:16px;text-align:center">লোড হইতেছে...</p>
+      <div class="popup-foot"><button type="button" class="btn-close" (click)="closeCitizen()">বন্ধ করুন</button></div>
+    </div>
+  </div>
+  <div style="text-align:right;margin-top:8px"><button type="button" class="btn-entry" (click)="goEntry()">নিবন্ধন</button></div>
+</div>
+<style>
+*{box-sizing:border-box}
+.biz-wrap{width:100%;max-width:1180px;margin:0 auto;padding:8px 12px 20px;background:#fff;font-family:'Hind Siliguri','Noto Serif Bengali',system-ui,serif;color:#333}
+/* Title — Sample এর মতো — Green Text, No Green Bar */
+.biz-title{font-size:17px;font-weight:700;color:#1B7A3D;padding:10px 4px 12px;border-bottom:1px solid #e5e5e5;margin-bottom:12px}
+/* Search — Sample এর মতো — Plain White, No Blue Label, No Card Border */
+.search-box{border:1px solid #e5e5e5;padding:14px 12px;margin-bottom:10px;background:#fff}
+.search-table{width:100%;border-collapse:collapse}
+.search-table td{padding:5px 6px;vertical-align:middle;border:0}
+.search-table td.lbl{width:13%;text-align:center;font-size:13.5px;font-weight:600;color:#333;white-space:nowrap}
+.search-table input,.search-table select{width:100%;height:30px;padding:4px 8px;border:1px solid #ccc;border-radius:2px;font-size:13.5px;background:#fff;color:#333}
+.search-table input:focus,.search-table select:focus{outline:none;border-color:#1B7A3D}
+.search-btn-cell{width:110px;text-align:right;vertical-align:middle}
+.btn-search{background:#fff;border:1px solid #ccc;padding:6px 14px;border-radius:2px;cursor:pointer;font-size:13.5px;color:#333}
+.btn-search:hover{border-color:#1B7A3D;color:#1B7A3D}
+.btn-reset{background:#fff;border:1px solid #ccc;padding:5px 12px;border-radius:2px;cursor:pointer;font-size:13px;color:#333}
+.count-line{font-size:12.5px;color:#666;margin:6px 2px;font-weight:500}
+/* Table — Sample এর মতো — Halka Header, Chikon Line, No Blue */
+.biz-table{width:100%;border-collapse:collapse;margin-top:6px}
+.biz-table th{background:#F2F2F2;color:#333;font-size:13px;font-weight:700;text-align:center;padding:8px 6px;border-top:1px solid #ddd;border-bottom:1px solid #ddd}
+.biz-table td{padding:7px 6px;border-bottom:1px solid #e5e5e5;font-size:13.5px;text-align:center;background:#fff}
+.biz-table td:first-child,.biz-table td:nth-child(2),.biz-table td:nth-child(3),.biz-table td:nth-child(5){text-align:left}
+.row-link{cursor:pointer}.row-link:hover td{background:#F7F7F7}
+/* Pagination — Sample এর মতো — Choto Box */
+.pager{display:flex;gap:4px;align-items:center;justify-content:center;margin:14px 0 6px}
+.pager button{min-width:26px;height:26px;border:1px solid #ddd;background:#fff;border-radius:2px;cursor:pointer;font-size:13px;color:#333;padding:0 6px}
+.pager button.active{border-color:#2E86C1;color:#2E86C1;font-weight:700}
+.pager button:disabled{opacity:.4;cursor:default}
+.link-cell{color:#2E86C1;cursor:pointer;text-decoration:none}.link-cell:hover{color:#0B3D2E}
+.popup-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9999}
+.popup-box{background:#fff;border-radius:6px;width:520px;max-width:92vw;box-shadow:0 10px 30px rgba(0,0,0,.3);overflow:hidden}
+.popup-head{background:#e8e8e8;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#333}
+.popup-x{background:none;border:0;cursor:pointer;font-size:16px}
+.popup-title{font-size:16px;font-weight:700;color:#1B7A3D;padding:12px 14px 8px}
+.popup-table{width:100%;border-collapse:collapse}
+.popup-table td{padding:8px 10px;border:1px solid #e5e5e5;font-size:13.5px}
+.popup-table td.lbl{width:35%;color:#1B7A3D;font-weight:700;background:#fff}
+.popup-foot{text-align:center;padding:12px}
+.btn-close{background:#9e9e9e;color:#fff;border:0;padding:7px 18px;border-radius:3px;cursor:pointer}
+.btn-entry{background:#1B7A3D;color:#fff;border:0;padding:8px 22px;border-radius:3px;cursor:pointer;font-weight:700;font-size:14px}
+@media(max-width:700px){.search-table,.search-table tr,.search-table td{display:block;width:100%}.search-table td.lbl{text-align:left}.search-btn-cell{text-align:left}}
+</style>

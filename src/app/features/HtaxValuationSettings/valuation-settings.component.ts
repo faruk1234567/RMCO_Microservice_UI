@@ -23,6 +23,8 @@ export class ValuationSettingsComponent implements OnInit {
   loading = false;
   msg = '';
   editingId: string | null = null;
+  // Edit Lock — Page খুললে View Only — Edit / নতুন / কপি দিলেই Field খুলবে
+  isEditing = false;
   // ===== Confirm Dialog — Master Setup এর মতো — Draggable, Yes/No =====
   showConfirm = false;
   confirmMode: 'SAVE' | 'DELETE' = 'SAVE';
@@ -134,6 +136,9 @@ export class ValuationSettingsComponent implements OnInit {
     ];
   }
   calcUnit(u: any) {
+    if (u.occupancy === 'VACANT') {
+      return { label: 'Vacant — খালি', steps: 'Vacancy Rule Pending — ০ ধরা যাবে না — চূড়ান্ত Annual Value হবে না', total: null };
+    }
     const bench = this.form.buildingValueBenchmarkPercent / 100;
     const addPct = this.form.additionalDeductionPercent / 100;
     if (u.occupancy === 'RENTED') {
@@ -155,7 +160,8 @@ export class ValuationSettingsComponent implements OnInit {
   }
   fmt(n: number) { return Math.round(n || 0).toLocaleString('en-IN'); }
   get calcResults() { return this.calcUnits.map(u => this.calcUnit(u)); }
-  get calcTotal() { return this.calcResults.map(r => r.total).reduce((a, b) => a + b, 0); }
+  get calcHasPending(): boolean { return this.calcResults.some(r => r.total === null); }
+  get calcTotal() { return this.calcResults.filter(r => r.total !== null).map(r => r.total).reduce((a: number, b: number) => a + b, 0); }
   get tabIndex(): number { return 0; }
   nextTab(): void {}
   prevTab(): void {}
@@ -177,6 +183,7 @@ export class ValuationSettingsComponent implements OnInit {
         this.form.nonCommercialMortgagePercent = data.residentialLoanPercent ?? data.nonCommercialMortgagePercent ?? base.nonCommercialMortgagePercent;
         this.form.commercialMortgagePercent = data.commercialLoanPercent ?? data.commercialMortgagePercent ?? base.commercialMortgagePercent;
         this.editingId = this.form.id || null;
+        this.isEditing = false; // Load হইলেই Edit না — Edit Button দিলে খুলবে
         this.loading = false;
       },
       error: () => { this.loading = false; }
@@ -200,12 +207,14 @@ export class ValuationSettingsComponent implements OnInit {
     this.form.nonCommercialMortgagePercent = item.residentialLoanPercent ?? item.nonCommercialMortgagePercent ?? this.form.nonCommercialMortgagePercent;
     this.form.commercialMortgagePercent = item.commercialLoanPercent ?? item.commercialMortgagePercent ?? this.form.commercialMortgagePercent;
     this.editingId = item.id || null;
+    this.isEditing = true; // Edit Button — এখন Field খোলা
     this.tab = 'rules';
     this.msg = item.assessmentYear + ' Parameter সম্পাদনা হচ্ছে — Update দিলে একই Row বদলাবে, নতুন Row হবে না।';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   cancelEdit(): void {
-    // বাইরে Click / বাতিল — আগের Saved Value তে ফিরে যাবে — লেখা বদলাবে না
+    // বাইরে Click / বাতিল — আগের Saved Value তে ফিরে যাবে — Field আবার Lock
+    this.isEditing = false;
     this.editingId = null;
     this.msg = '';
     this.loadActive();
@@ -222,7 +231,7 @@ export class ValuationSettingsComponent implements OnInit {
     if (!item?.id) return;
     this.saving = true;
     this.http.delete<any>(`${this.BASE}/holdings/valuation-settings/${item.id}`).subscribe({
-      next: () => { this.msg = '✅ ' + item.assessmentYear + ' Parameter Delete হয়েছে।'; this.saving = false; if (this.editingId === item.id) { this.editingId = null; this.form = this.defaultForm(); } this.loadList(); this.loadActive(); },
+      next: () => { this.msg = '✅ ' + item.assessmentYear + ' Parameter Delete হয়েছে।'; this.saving = false; if (this.editingId === item.id) { this.editingId = null; this.isEditing = false; this.form = this.defaultForm(); } this.loadList(); this.loadActive(); },
       error: (error: any) => { this.msg = '❌ Delete হয়নি: ' + (error?.error?.message || error?.message || 'অজানা সমস্যা'); this.saving = false; }
     });
   }
@@ -230,10 +239,10 @@ export class ValuationSettingsComponent implements OnInit {
     const parts = String(item.assessmentYear || this.years[1]).split('-');
     const nextYear = `${Number(parts[0]) + 1}-${String((Number(parts[1]) + 1) % 100).padStart(2, '0')}`;
     this.form = { ...this.defaultForm(), ...item, id: undefined, assessmentYear: nextYear, validFrom: new Date().toISOString().slice(0, 10), isActive: true };
-    this.editingId = null; this.tab = 'rules';
+    this.editingId = null; this.isEditing = true; this.tab = 'rules';
     this.msg = `${item.assessmentYear} থেকে কপি করে ${nextYear} তৈরি হয়েছে।`;
   }
-  newForm(): void { this.form = this.defaultForm(); this.editingId = null; this.tab = 'rules'; this.msg = ''; }
+  newForm(): void { this.form = this.defaultForm(); this.editingId = null; this.isEditing = true; this.tab = 'rules'; this.msg = ''; }
   get errors(): string[] {
     const e: string[] = [];
     if (!this.form.assessmentYear) e.push('অর্থবছর নির্বাচন করুন।');
@@ -246,6 +255,7 @@ export class ValuationSettingsComponent implements OnInit {
   }
   save(): void { this.openConfirmSave(); }
   openConfirmSave(): void {
+    if (!this.isEditing) { this.msg = '❌ আগে Edit / নতুন / কপি Button দিয়া Field খুলুন — তারপর Save হবে।'; return; }
     if (this.errors.length) { this.msg = '❌ ' + this.errors.join(' '); return; }
     // Save এর আগে Confirm — Master Setup এর মতো — Yes দিলে Save, No দিলে বাতিল
     this.confirmMode = 'SAVE';
@@ -273,7 +283,7 @@ export class ValuationSettingsComponent implements OnInit {
     };
     if (!this.editingId) delete payload.id;
     this.http.post<any>(`${this.BASE}/holdings/valuation-settings`, payload).subscribe({
-      next: () => { this.msg = '✅ Annual Valuation Parameter সেভ হয়েছে।'; this.saving = false; this.editingId = null; this.loadList(); this.loadActive(); },
+      next: () => { this.msg = '✅ Annual Valuation Parameter সেভ হয়েছে।'; this.saving = false; this.editingId = null; this.isEditing = false; this.loadList(); this.loadActive(); },
       error: (error: any) => { this.msg = '❌ সেভ হয়নি: ' + (error?.error?.message || error?.message || 'অজানা সমস্যা'); this.saving = false; }
     });
   }

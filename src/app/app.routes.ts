@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/guards/auth.guard';
 import { platformAdminGuard } from './core/guards/platform-admin.guard';
 import { HoldingEntryPageComponent } from './features/NewHoldingEntry/holding-entry-page.component';
+import { HoldingListComponent } from './features/NewHoldingEntry/holding-list-page-component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -226,6 +227,9 @@ export const routes: Routes = [
     .then(m => m.FormGhaComponent),
   data: { permission: 'holding.formgha.view' }
 },
+{ path: 'holding-list',
+  component: HoldingListComponent,
+  data: { permission: 'holding.holdingentrypage.view' } },
 { path: 'holding-entry-page',
   component: HoldingEntryPageComponent,
   data: { permission: 'holding.holdingentrypage.view' } },
