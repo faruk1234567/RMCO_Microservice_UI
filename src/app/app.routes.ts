@@ -233,6 +233,8 @@ export const routes: Routes = [
 { path: 'holding-entry-page',
   component: HoldingEntryPageComponent,
   data: { permission: 'holding.holdingentrypage.view' } },
+  // Rent Rate Page - প্রতি বর্গফুট + প্রতি ঘনফুট ভাড়া মূল্য
+{ path: 'rent-rate', loadComponent: () => import('./features/HtaxAssesment/rent-rate.component').then(m => m.RentRateComponent) },
 
       { path: 'audit', loadComponent: () => import('./features/audit/audit-list.component').then(m => m.AuditListComponent) },
     ],
