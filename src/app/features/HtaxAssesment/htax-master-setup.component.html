@@ -120,6 +120,48 @@ table.edit-table td input,table.edit-table td select{margin:0;width:100%;height:
 .master-card .tbl td select,.master-card .tbl td input{min-width:160px}
 .master-card .tbl th{white-space:normal !important}
 </style>
+<style>
+.page{margin:0 !important;padding:18px 22px !important;max-width:none !important;width:100% !important;background:#fff !important;box-sizing:border-box;font-family:'Hind Siliguri',system-ui,sans-serif}
+.tab-bar{background:#F4F5F5 !important;border:1px solid #DEE2E2 !important;border-radius:4px !important;padding:10px 12px !important;margin:0 0 14px !important;box-shadow:none !important;display:flex;flex-wrap:wrap;gap:8px}
+.tab-btn{background:#fff !important;border:1px solid #D5DBDB !important;color:#333 !important;border-radius:4px !important;padding:8px 14px !important;font-weight:600 !important;box-shadow:none !important}
+.tab-btn small{color:#888 !important;font-weight:400}
+.tab-btn:hover{border-color:#0B6B3A !important;color:#0B6B3A !important}
+.tab-btn.active{background:#fff !important;color:#0B6B3A !important;border:1px solid #0B6B3A !important;border-bottom:3px solid #0B6B3A !important;box-shadow:none !important}
+.tab-btn.active small{color:#6B8F7B !important}
+.master-card{margin:0 0 14px !important;background:#F9FAFA !important;border:1px solid #DEE2E2 !important;border-radius:4px !important;box-shadow:none !important;padding:16px 18px !important}
+.master-head{background:transparent !important;border:0 !important;padding:0 0 12px !important;color:#0B6B3A !important;display:flex;justify-content:space-between;align-items:center}
+.master-head h3{color:#0B6B3A !important;font-size:17px !important;margin:0}
+.master-head h3::before{content:'◎ ';color:#0B6B3A}
+.tbl{width:100%;border-collapse:collapse;background:#fff}
+.tbl th,.master-card .tbl th{background:#F2F6F8 !important;color:#2F5468 !important;border-top:2px solid #C9D6DE !important;border-bottom:1px solid #D8E2E8 !important;padding:10px 12px !important;font-size:13.5px;text-align:left}
+.tbl td{border-bottom:1px solid #E8ECEC !important;padding:9px 12px !important;background:#fff !important;color:#333}
+.tbl tr:hover td{background:#F7FAF8 !important}
+.btn-save,.btn-primary{background:#0B6B3A !important;color:#fff !important;border:0 !important;border-radius:4px !important;padding:9px 22px !important;font-weight:700;box-shadow:none !important;cursor:pointer}
+.btn-x,.mini{background:#fff !important;border:1px solid #CBD5D5 !important;border-radius:4px !important;color:#333 !important;padding:6px 14px;cursor:pointer}
+.mini.del{color:#A33 !important}.mini.edit{color:#0B6B3A !important}
+.page input,.page select{border:1px solid #CBD5D5 !important;border-radius:3px !important;background:#fff;padding:8px 10px}
+.page input:focus,.page select:focus{border-color:#0B6B3A !important;outline:none;box-shadow:none !important}
+.bk-card{border:1px solid #DEE2E2 !important;border-radius:4px !important;box-shadow:none !important;padding:0 !important;background:#fff !important}
+.bk-head{background:#fff !important;color:#0B6B3A !important;padding:16px 18px 10px !important}
+.bk-head h3{color:#0B6B3A !important;font-size:17px !important}
+.bk-head h3::before{content:'◎ '}
+.bk-head p{color:#777 !important}
+.bk-save{background:#0B6B3A !important;color:#fff !important;border-radius:4px !important;padding:9px 26px !important;box-shadow:none !important;font-size:14px !important}
+.bk-tbl th{background:#F2F6F8 !important;color:#2F5468 !important;border-bottom:1px solid #D8E2E8 !important;border-top:2px solid #C9D6DE !important}
+.bk-tbl td{border-bottom:1px solid #E8ECEC !important}
+.bk-tbl tbody tr:nth-child(even){background:#fff}
+.bk-tbl tbody tr:hover{background:#F7FAF8}
+.bk-name{color:#222 !important;font-weight:700 !important}
+.bk-badge{background:#EAF4EE !important;color:#0B6B3A !important;border:1px solid #BFD8C9}
+.bk-on{background:#0B6B3A !important;box-shadow:none !important;width:30px;height:30px}
+.bk-off{width:30px;height:30px;border-color:#CBD5D5}
+.bk-lift{border-radius:4px !important}
+.bk-lift.yes{background:#0B6B3A !important;box-shadow:none !important}
+.bk-lift.no{background:#fff !important;border:1px solid #CBD5D5 !important;color:#888 !important}
+</style>
+
+
+
 <div class="page">
 <div class="tab-bar">
 <button class="tab-btn" [class.active]="tab==='location'" (click)="tab='location'"> Location <small>Circle → Ward → Moholla → Road</small></button>
@@ -174,20 +216,22 @@ table.edit-table td input,table.edit-table td select{margin:0;width:100%;height:
 <p class="rent-note">যেই এলাকায় আলাদা করে কিছু সেট নাই, সেখানে ডিফল্টটাই চলবে। প্রায়োরিটি: <b>রাস্তা &gt; মহল্লা &gt; ওয়ার্ড &gt; সার্কেল &gt; ডিফল্ট</b></p>
 <div class="sel-row" style="align-items:flex-end"><div><label>
 পৌরসভার ডিফল্ট ভাড়ার পদ্ধতি * — 🔒 এটা সবার জন্য, Override এটা বদলাতে পারবে না</label><select [(ngModel)]="defaultRentMethod"><option value="MANUAL">১. নিজ হাতে — MANUAL</option><option value="PER_SQFT">২. প্রতি স্কয়ার ফিট — PER_SQFT</option><option value="BY_AREA">৩. আয়তন হিসেবে — BY_AREA</option></select></div><div><button class="btn-save" (click)="saveDefaultRentMethod()">ডিফল্ট Save</button></div></div><div class="master-card" style="margin:14px 0 0" *ngIf="defaultRentMethod==='PER_SQFT' || rentMethodForLocation==='PER_SQFT'">
-<div class="master-head"><h3>কাঠামো অনুযায়ী PER_SQFT রেট</h3><button class="btn-save" (click)="saveRentStructureRates()">নতুন রেট Save</button></div>
-<p class="rent-note">PER_SQFT বাছছেন বলেই এই বক্সটা আসছে। টাইলস / RCC / আধাপাকা / কাঁচা-পাকা — যেই বাড়ি যেই কাঠামোর, ওই কাঠামোর রেট ধরবে।</p>
-<table class="tbl"><tr><th style="min-width:260px">কাঠামো * — পুরা নাম দেখবে</th><th style="min-width:200px">রেট — টাকা / প্রতি স্কয়ার ফিট *</th><th style="width:60px"></th></tr>
+<div class="master-head"><h3>ভাড়া নির্ধারণ (Rent Rate) — এলাকা + ব্যবহার + কাঠামো</h3><button class="btn-save" (click)="saveRentStructureRates()">নতুন রেট Save</button></div>
+<p class="rent-note">একটা রেট = <b>এলাকা + ব্যবহার + কাঠামো</b>। যেমন গুলশান (ওয়ার্ড) + আবাসিক + RCC = ৮০, মিরপুর + আবাসিক + RCC = ৩৫। Entry তে Auto এই রেটই আসবে — প্রায়োরিটি: <b>রাস্তা &gt; মহল্লা &gt; ওয়ার্ড &gt; সার্কেল &gt; ডিফল্ট</b>। এলাকা/ব্যবহার খালি রাখলে সবার জন্য ধরবে।</p>
+<table class="tbl"><tr><th style="min-width:220px">১. এলাকা</th><th style="min-width:200px">২. ব্যবহার</th><th style="min-width:240px">৩. কাঠামো *</th><th style="min-width:180px">রেট — টাকা / বর্গফুট *</th><th style="width:130px"></th></tr>
 <tr *ngFor="let r of rentStructureRates; let i=index" class="structure-edit-row">
-<!-- Save হওয়া Row — Text হিসাবে দেখাবে, সরাসরি Edit হবে না -->
+<td *ngIf="r.id && editingStructureIndex !== i"><b>{{rentAreaLabel(r)}}</b></td>
+<td *ngIf="r.id && editingStructureIndex !== i"><b>{{rentUseLabel(r)}}</b></td>
 <td *ngIf="r.id && editingStructureIndex !== i"><b>{{rentStructureName(r.structureId)}}</b></td>
 <td *ngIf="r.id && editingStructureIndex !== i"><b>{{r.ratePerSqft}}</b> টাকা / sqft</td>
 <td *ngIf="r.id && editingStructureIndex !== i"><button class="btn-save" (click)="editRentStructureRate(i)" style="margin-right:6px">Edit</button><button class="btn-x" (click)="deleteRentStructureRate(i)">X</button></td>
-<!-- নতুন Row / Edit Mode এর Row — Dropdown + Input -->
-<td *ngIf="!r.id || editingStructureIndex === i"><select [(ngModel)]="r.structureId" style="min-width:240px"><option value="">-- কাঠামো বাছেন (যেমন: RCC / টাইলস / আধাপাকা) --</option><option *ngFor="let s of rentStructureOptions()" [value]="s.id">{{s.nameBn || s.nameEn}}<span *ngIf="s.code"> ({{s.code}})</span></option></select></td>
-<td *ngIf="!r.id || editingStructureIndex === i"><input type="number" [(ngModel)]="r.ratePerSqft" placeholder="যেমন: 12" style="min-width:180px"></td>
+<td *ngIf="!r.id || editingStructureIndex === i"><select [(ngModel)]="r.rentScope" (change)="r.rentLocationId=''"><option value="DEFAULT">সব এলাকা (ডিফল্ট)</option><option value="CIRCLE">সার্কেল</option><option value="WARD">ওয়ার্ড</option><option value="MOHOLLA">মহল্লা</option><option value="ROAD">রাস্তা</option></select><select [(ngModel)]="r.rentLocationId" *ngIf="r.rentScope && r.rentScope!=='DEFAULT'" style="margin-top:6px"><option value="">-- এলাকা বাছেন --</option><option *ngFor="let a of rentAreaOptions(r.rentScope)" [value]="a.id">{{a.label}}</option></select></td>
+<td *ngIf="!r.id || editingStructureIndex === i"><select [(ngModel)]="r.rentUseKind"><option value="">সব ব্যবহার</option><option *ngFor="let u of rentUseOptions()" [value]="u.code || u.nameBn || u.id">{{u.nameBn || u.nameEn}}<span *ngIf="u.code"> ({{u.code}})</span></option></select></td>
+<td *ngIf="!r.id || editingStructureIndex === i"><select [(ngModel)]="r.structureId" style="min-width:220px"><option value="">-- কাঠামো বাছেন --</option><option *ngFor="let s of rentStructureOptions()" [value]="s.id">{{s.nameBn || s.nameEn}}<span *ngIf="s.code"> ({{s.code}})</span></option></select></td>
+<td *ngIf="!r.id || editingStructureIndex === i"><input type="number" [(ngModel)]="r.ratePerSqft" placeholder="যেমন: 80" style="min-width:150px"></td>
 <td *ngIf="!r.id || editingStructureIndex === i"><button class="btn-save" *ngIf="r.id" (click)="updateRentStructureRate(i)" style="margin-right:6px">Update</button><button class="btn-x" *ngIf="r.id" (click)="cancelEditRentStructureRate()" style="margin-right:6px">বাতিল</button><button class="btn-x" *ngIf="!r.id" (click)="deleteRentStructureRate(i)">X</button></td>
 </tr></table>
-<div style="margin-top:10px"><button class="btn-add" (click)="addRentStructureRate()">+ কাঠামো যোগ করেন</button></div>
+<div style="margin-top:10px"><button class="btn-add" (click)="addRentStructureRate()">+ রেট যোগ করেন</button></div>
 <p class="rent-note" style="margin:10px 0 0">উদাহরণ: RCC / টাইলস = ১২ টাকা/sqft, আধাপাকা = ৮ টাকা/sqft, কাঁচা-পাকা = ৫ টাকা/sqft — তাহলে ১০০০ sqft RCC বাড়ির ভাড়া = ১০০০ × ১২ = ১২,০০০ টাকা।</p>
 </div>
 <div class="master-card" style="margin:14px 0 0" *ngIf="defaultRentMethod!=='PER_SQFT' && rentMethodForLocation!=='PER_SQFT'">
@@ -210,6 +254,48 @@ table.edit-table td input,table.edit-table td select{margin:0;width:100%;height:
 <div style="margin-top:10px"><button class="btn-add" (click)="addRow(tab)">+ Row যোগ করেন</button></div>
 <table class="tbl" style="margin-top:14px"><tr><th>Sl</th><th>নাম</th><th>Code</th><th></th></tr><tr *ngFor="let m of getListByCat(tab)"><td>{{m.slNo}}</td><td>{{m.nameBn || m.nameEn}}</td><td>{{m.code}}</td><td><button class="btn-del" (click)="deleteMaster(m.id)">Delete</button></td></tr></table>
 </div>
+</div>
+
+<style>
+.bk-card{border-radius:14px;overflow:hidden;border:1px solid #CFE0D6;box-shadow:0 10px 30px rgba(11,61,46,.12)}
+.bk-head{background:linear-gradient(120deg,#08301F 0%,#0B3D2E 45%,#177A57 100%);color:#fff;padding:20px 22px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.bk-head h3{margin:0;font-size:19px;color:#fff;letter-spacing:.2px}
+.bk-head p{margin:5px 0 0;font-size:13.5px;color:#D7EBDF}
+.bk-save{background:linear-gradient(180deg,#FFC93C,#F5B921);color:#0B3D2E;border:0;padding:12px 34px;border-radius:999px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.bk-save:hover{filter:brightness(1.06)}
+.bk-tbl{width:100%;min-width:860px;border-collapse:separate;border-spacing:0;font-size:14px;background:#fff}
+.bk-tbl th{background:#EAF4EE;color:#0B3D2E;padding:14px 10px;font-size:13.5px;border-bottom:3px solid #0B3D2E;border-left:1px solid #DCE8E0;text-align:center}
+.bk-tbl th:first-child{text-align:left;padding-left:20px;border-left:0}
+.bk-tbl td{padding:13px 10px;border-bottom:1px solid #EAF0EC;border-left:1px solid #EAF0EC;text-align:center;vertical-align:middle}
+.bk-tbl td:first-child{text-align:left;padding-left:20px;border-left:5px solid #0B3D2E}
+.bk-tbl tbody tr:nth-child(even){background:#F6FAF7}
+.bk-tbl tbody tr:hover{background:#EDF6F0}
+.bk-name{font-size:15.5px;font-weight:800;color:#17352A}
+.bk-badge{background:#0B3D2E;color:#fff;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;margin-left:9px;white-space:nowrap}
+.bk-warn{color:#B26A00;font-size:12px;margin-top:3px}
+.bk-cell{cursor:pointer}
+.bk-on{display:inline-flex;width:34px;height:34px;border-radius:50%;background:linear-gradient(180deg,#1B8A5F,#0B3D2E);color:#fff;align-items:center;justify-content:center;font-size:17px;font-weight:800;box-shadow:0 5px 12px rgba(11,61,46,.4);transition:transform .12s}
+.bk-cell:hover .bk-on{transform:scale(1.12)}
+.bk-off{display:inline-block;width:34px;height:34px;border-radius:50%;border:2px dashed #B9C8BE;background:#fff;transition:all .12s}
+.bk-cell:hover .bk-off{border-color:#0B3D2E;background:#EAF4EE;transform:scale(1.12)}
+.bk-lift{border:0;cursor:pointer;border-radius:999px;padding:8px 20px;font-weight:800;font-size:13.5px;min-width:86px}
+.bk-lift.yes{background:#0B3D2E;color:#fff;box-shadow:0 4px 10px rgba(11,61,46,.35)}
+.bk-lift.no{background:#EEF1EE;color:#8A948C;border:1px solid #DCE3DC}
+</style>
+<div *ngIf="tab==='BUILDING_KIND'" class="master-card bk-card" style="padding:0">
+<div class="bk-head"><div><h3>কোন ভবনে কোন কাঠামো চলবে</h3><p>ঘরে Click করলেই ✓ — ✓ থাকলেই ওই ভবনে ওই কাঠামো চলবে, না থাকলে Entry তে দেখাবেই না</p><p style="margin-top:6px;background:#FFF3D6;border:1px solid #E0B450;border-radius:4px;padding:8px 12px;color:#7A4A00;font-weight:700">মনে রাখবেন: কোনো ভবনে ফ্লোরও যোগ করা যাইবো না, ইউনিটও যোগ করা যাইবো না — দুইটাতেই 'না' দিলে Entry তে ওই ভবনের দৈর্ঘ্য, প্রস্থ আর ক্ষেত্রফল (Auto) দেখাইবো।</p></div>
+<button class="bk-save" (click)="saveBkRules()">Save</button></div>
+<div style="overflow-x:auto"><table class="bk-tbl">
+<thead><tr><th>ভবনের ধরন</th><th>লিফট চলবে?</th><th>ফ্লোর যোগ?</th><th>ইউনিট যোগ?</th><th *ngFor="let c of constructionKinds">{{c.nameBn || c.nameEn}}</th></tr></thead>
+<tbody><tr *ngFor="let k of buildingKinds">
+<td><span class="bk-name">{{k.nameBn || k.nameEn}}</span><span class="bk-badge" *ngIf="bkRule(k).allowed.length">{{bkRule(k).allowed.length}}টা চলবে</span><div class="bk-warn" *ngIf="!bkRule(k).allowed.length">কিছু বাছা নাই — Entry তে কাঠামো দেখাবেই না</div></td>
+<td><button type="button" class="bk-lift" [class.yes]="bkRule(k).liftAllowed" [class.no]="!bkRule(k).liftAllowed" (click)="bkRule(k).liftAllowed=!bkRule(k).liftAllowed">{{bkRule(k).liftAllowed ? '✓ হ্যাঁ' : 'না'}}</button></td>
+<td><button type="button" class="bk-lift" [class.yes]="bkRule(k).floorAddAllowed" [class.no]="!bkRule(k).floorAddAllowed" (click)="bkRule(k).floorAddAllowed=!bkRule(k).floorAddAllowed">{{bkRule(k).floorAddAllowed ? '✓ হ্যাঁ' : 'না'}}</button></td>
+<td><button type="button" class="bk-lift" [class.yes]="bkRule(k).unitAddAllowed" [class.no]="!bkRule(k).unitAddAllowed" (click)="bkRule(k).unitAddAllowed=!bkRule(k).unitAddAllowed">{{bkRule(k).unitAddAllowed ? '✓ হ্যাঁ' : 'না'}}</button></td>
+<td class="bk-cell" *ngFor="let c of constructionKinds" (click)="bkToggle(k,c)" [style.background]="bkHas(k,c) ? '#E2F2E8' : 'transparent'"><span class="bk-on" *ngIf="bkHas(k,c)">✓</span><span class="bk-off" *ngIf="!bkHas(k,c)"></span></td>
+</tr></tbody></table></div>
+<div *ngIf="!buildingKinds.length" style="color:#888;padding:16px">আগে উপরে ভবনের ধরন Save করেন</div>
+<div *ngIf="buildingKinds.length && !constructionKinds.length" style="color:#888;padding:16px">আগে কাঠামো Tab এ কাঠামো যোগ করেন</div>
 </div>
 <div class="confirm-overlay" *ngIf="showConfirm" (click)="confirmNo()">
 <div class="confirm-box draggable" [style.transform]="'translate(' + dragX + 'px,' + dragY + 'px)'" (mousedown)="startDrag($event)" (click)="$event.stopPropagation()" title="ধরে সরাতে পারবেন">

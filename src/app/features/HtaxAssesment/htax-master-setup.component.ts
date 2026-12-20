@@ -44,7 +44,7 @@ export class HtaxMasterSetupComponent implements OnInit {
     'ASSESSMENT_TYPE': 'মূল্যায়নের ধরন', 'BUILDING_KIND': 'ভবনের ধরন',
     'CONSTRUCTION_KIND': 'কাঠামো', 'USE_KIND': 'ব্যবহার',
     'OCCUPANCY_TYPE': 'ভাড়া / দখল', 'LENDER_KIND': 'ঋণদাতার ধরন',
-    'RENT_DEFAULT': 'ডিফল্ট ভাড়ার পদ্ধতি', 'RENT_OVERRIDE': 'এলাকার ভাড়ার পদ্ধতি', 'RENT_STRUCTURE': 'কাঠামো অনুযায়ী PER_SQFT রেট', 'RENT_STRUCTURE_EDIT': 'কাঠামোর রেট Update'
+    'RENT_DEFAULT': 'ডিফল্ট ভাড়ার পদ্ধতি', 'RENT_OVERRIDE': 'এলাকার ভাড়ার পদ্ধতি', 'RENT_STRUCTURE': 'কাঠামো অনুযায়ী PER_SQFT রেট', 'RENT_STRUCTURE_EDIT': 'কাঠামোর রেট Update', 'BK_RULES': 'ভবনের ধরনের নিয়ম (কোন ভবনে কোন কাঠামো চলবে)'
   };
   getConfirmName() { return this.confirmNames[this.pendingCategory] || this.pendingCategory || ''; }
   getDeleteLabel() { return this.pendingDelete?.label || ''; }
@@ -86,7 +86,7 @@ export class HtaxMasterSetupComponent implements OnInit {
   rentWardList: any[] = [];
   // কাঠামো অনুযায়ী PER_SQFT রেট — টাইলস / আধাপাকা / কাঁচা-পাকা এক রেট হবে না
   // একটা কাঠামো = একটা রেট। যেমন: টাইলস = ১২ টাকা/sqft, আধাপাকা = ৮ টাকা/sqft
-  rentStructureRates: any[] = [{ structureId: '', ratePerSqft: '' }];
+  rentStructureRates: any[] = [{ rentScope: 'DEFAULT', rentLocationId: '', rentUseKind: '', structureId: '', ratePerSqft: '' }];
   rentMohollaList: any[] = [];
   rentRoadList: any[] = [];
 
@@ -126,8 +126,8 @@ export class HtaxMasterSetupComponent implements OnInit {
     this.http.get<any[]>(`${this.BASE}/master?category=TAXPAYER_TYPE`).subscribe(d => this.taxpayerTypes = d || []);
     this.http.get<any[]>(`${this.BASE}/master?category=HOLDING_STRUCTURE`).subscribe(d => this.holdingStructures = d || []);
     this.http.get<any[]>(`${this.BASE}/master?category=ASSESSMENT_TYPE`).subscribe(d => this.assessmentTypes = d || []);
-    this.http.get<any[]>(`${this.BASE}/master?category=BUILDING_KIND`).subscribe(d => this.buildingKinds = d || []);
-    this.http.get<any[]>(`${this.BASE}/master?category=CONSTRUCTION_KIND`).subscribe(d => this.constructionKinds = d || []);
+    this.http.get<any[]>(`${this.BASE}/master?category=BUILDING_KIND`).subscribe(d => { this.buildingKinds = d || []; this.loadBkRules(); });
+    this.http.get<any[]>(`${this.BASE}/master?category=CONSTRUCTION_KIND`).subscribe(d => { this.constructionKinds = d || []; this.loadBkRules(); });
     this.http.get<any[]>(`${this.BASE}/master?category=USE_KIND`).subscribe(d => this.useKinds = d || []);
     this.http.get<any[]>(`${this.BASE}/master?category=OCCUPANCY_TYPE`).subscribe(d => this.occupancyTypes = d || []);
     this.http.get<any[]>(`${this.BASE}/master?category=LENDER_KIND`).subscribe(d => this.lenderKinds = d || []);
@@ -167,7 +167,7 @@ export class HtaxMasterSetupComponent implements OnInit {
             const found: any = this.rentStructureOptions().find((o: any) => (o.nameBn || o.nameEn) === kind || o.code === kind);
             if (found) sid = found.id;
           }
-          return { id: x.id, structureId: sid, ratePerSqft: x.ratePerSqft ?? x.rate_per_sqft };
+          return { id: x.id, rentScope: x.rentScope || 'DEFAULT', rentLocationId: x.rentLocationId ?? '', rentUseKind: x.rentUseKind || '', structureId: sid, ratePerSqft: x.ratePerSqft ?? x.rate_per_sqft };
         });
       },
       error: () => {}
@@ -258,7 +258,7 @@ export class HtaxMasterSetupComponent implements OnInit {
     return '';
   }
   editingStructureIndex: number | null = null;
-  addRentStructureRate() { this.rentStructureRates.push({ structureId: '', ratePerSqft: '' }); }
+  addRentStructureRate() { this.rentStructureRates.push({ rentScope: 'DEFAULT', rentLocationId: '', rentUseKind: '', structureId: '', ratePerSqft: '' }); }
   removeRentStructureRate(i: number) { this.deleteRentStructureRate(i); }
   // কাঠামোর রেট Delete — Save হইছে (id আছে) হইলে Confirm → Backend Delete, না হইলে শুধু Row কাটবে
   deleteRentStructureRate(i: number) {
@@ -281,6 +281,26 @@ export class HtaxMasterSetupComponent implements OnInit {
   rentStructureName(id: any): string {
     const l = this.rentStructureOptions().find((x: any) => Number(x.id) === Number(id));
     return l ? (l.nameBn || l.nameEn || '') : '';
+  }
+  // ===== Rent Rate Matrix: এলাকা + ব্যবহার + কাঠামো =====
+  rentUseOptions(): any[] { return this.useKinds.length ? this.useKinds : this.holdingUses; }
+  rentAreaOptions(scope: string): any[] {
+    if (scope === 'CIRCLE') return this.circles.map((c: any) => ({ id: c.id, label: c.nameBn || c.nameEn }));
+    if (scope === 'WARD') return this.wards.map((w: any) => ({ id: w.id, label: this.getWardName(w.id) }));
+    if (scope === 'MOHOLLA') return this.allMohollas.map((x: any) => ({ id: x.id, label: x.nameBn || x.nameEn }));
+    if (scope === 'ROAD') return this.allRoads.map((x: any) => ({ id: x.id, label: x.nameBn || x.nameEn }));
+    return [];
+  }
+  rentAreaLabel(r: any): string {
+    if (!r.rentScope || r.rentScope === 'DEFAULT') return 'সব এলাকা (ডিফল্ট)';
+    const f = this.rentAreaOptions(r.rentScope).find((x: any) => Number(x.id) === Number(r.rentLocationId));
+    const scopeBn: any = { CIRCLE: 'সার্কেল', WARD: 'ওয়ার্ড', MOHOLLA: 'মহল্লা', ROAD: 'রাস্তা' };
+    return (scopeBn[r.rentScope] || r.rentScope) + ': ' + (f?.label || r.rentLocationId || '-');
+  }
+  rentUseLabel(r: any): string {
+    if (!r.rentUseKind) return 'সব ব্যবহার';
+    const f: any = this.rentUseOptions().find((x: any) => (x.code || x.nameBn || x.nameEn || x.id) == r.rentUseKind);
+    return f ? (f.nameBn || f.nameEn || f.code) : r.rentUseKind;
   }
   saveRentStructureRates() {
     // Save হওয়া Row (id আছে) আবার Save হবে না — শুধু নতুন Entry (id নাই) Save হবে
@@ -333,7 +353,7 @@ export class HtaxMasterSetupComponent implements OnInit {
     if (!r?.id) return;
     const opt: any = this.rentStructureOptions().find((o: any) => Number(o.id) === Number(r.structureId));
     const kind = opt ? (opt.nameBn || opt.nameEn || opt.code || r.structureId) : r.structureId;
-    this.http.put(`${this.RENT_BASE}/rent-structure-rates/${r.id}`, { municipalityId: this.municipalityId, structureKind: String(kind), structureId: Number(r.structureId), ratePerSqft: Number(r.ratePerSqft) }).subscribe({
+    this.http.put(`${this.RENT_BASE}/rent-structure-rates/${r.id}`, { municipalityId: this.municipalityId, rentScope: r.rentScope || 'DEFAULT', rentLocationId: r.rentLocationId ? Number(r.rentLocationId) : null, rentUseKind: r.rentUseKind || null, structureKind: String(kind), structureId: Number(r.structureId), ratePerSqft: Number(r.ratePerSqft) }).subscribe({
       next: () => { this.showToast('কাঠামোর রেট Update হইছে ✅'); this.editingStructureIndex = null; this.loadRentMethods(); },
       error: (e) => { console.log('STRUCTURE RATE UPDATE FAIL', e); this.showToast('Update হয় নাই', true); }
     });
@@ -344,7 +364,7 @@ export class HtaxMasterSetupComponent implements OnInit {
     const rates = valid.map((r: any) => {
       const opt: any = this.rentStructureOptions().find((o: any) => Number(o.id) === Number(r.structureId));
       const kind = opt ? (opt.nameBn || opt.nameEn || opt.code || r.structureId) : r.structureId;
-      return { structureKind: String(kind), structureId: Number(r.structureId), ratePerSqft: Number(r.ratePerSqft) };
+      return { rentScope: r.rentScope || 'DEFAULT', rentLocationId: r.rentLocationId ? Number(r.rentLocationId) : null, rentUseKind: r.rentUseKind || null, structureKind: String(kind), structureId: Number(r.structureId), ratePerSqft: Number(r.ratePerSqft) };
     });
     this.http.post(`${this.RENT_BASE}/rent-structure-rates`, { municipalityId: this.municipalityId, rates }).subscribe({
       next: () => { this.showToast('কাঠামো অনুযায়ী রেট Save হইছে ✅'); this.loadRentMethods(); },
@@ -430,6 +450,59 @@ export class HtaxMasterSetupComponent implements OnInit {
     if (circleId) { const r = find('CIRCLE', circleId); if (r) return r.rentMethod; }
     return this.defaultRentMethod;
   }
+
+
+  // ===== ভবনের ধরনের নিয়ম (UI Dynamic — Database পরে) =====
+  // নিয়ম Code এ না, Settings এ: কোন ধরনে লিফট চলবে, কোন কাঠামো চলবে, Default কোনটা।
+  // এখন Browser এ Save থাকে (localStorage), পরে একই নিয়ম Database এ যাবে — UI বদলাবে না।
+  bkRules: any = {};
+  private bkKey() { return 'bk_rules_' + (this.municipalityId || 'default'); }
+  loadBkRules() {
+    // Database থেকে আসা নিয়ম — buildingKinds এর liftAllowed / allowedConstructionIds
+    if (!this.buildingKinds.length) return;
+    const rules: any = {};
+    for (const k of this.buildingKinds) {
+      rules[String(k.id)] = {
+        liftAllowed: !!k.liftAllowed,
+         floorAddAllowed: k.floorAddAllowed !== false,
+  unitAddAllowed: k.unitAddAllowed !== false,
+        allowed: k.allowedConstructionIds ? String(k.allowedConstructionIds).split(',').map((x: string) => x.trim()).filter(Boolean) : [],
+        defaultCode: ''
+      };
+    }
+    this.bkRules = rules;
+  }
+  saveBkRules() {
+    this.confirmMode = 'SAVE';
+    this.pendingCategory = 'BK_RULES';
+    this.pendingCount = this.buildingKinds.length;
+    this.showConfirm = true;
+    this.resetDrag();
+  }
+  private doSaveBkRules() {
+    let done = 0, failed = 0;
+    const list = this.buildingKinds;
+    if (!list.length) return;
+    for (const k of list) {
+      const r = this.bkRule(k);
+           const body = { ...k, liftAllowed: !!r.liftAllowed, floorAddAllowed: r.floorAddAllowed !== false, unitAddAllowed: r.unitAddAllowed !== false, allowedConstructionIds: (r.allowed || []).join(',') };
+      this.http.put(`${this.BASE}/master/${k.id}`, body).subscribe({
+        next: () => { done++; if (done + failed === list.length) this.bkSaved(done, failed); },
+        error: (e) => { console.log('BK RULE SAVE FAIL', k, e); failed++; if (done + failed === list.length) this.bkSaved(done, failed); }
+      });
+    }
+  }
+  private bkSaved(done: number, failed: number) {
+    if (failed) this.showToast('নিয়ম Save হয় নাই — Backend Console দেখেন', true);
+    else this.showToast('ভবনের ধরনের নিয়ম Save হইছে ✅');
+    this.loadMasters();
+  }
+  bkRule(k: any): any { const key = String(k.id ?? k.code); if (!this.bkRules[key]) this.bkRules[key] = { liftAllowed: false, floorAddAllowed: true, unitAddAllowed: true, allowed: [], defaultCode: '' }; return this.bkRules[key]; }
+  bkAll(k: any) { this.bkRule(k).allowed = this.constructionKinds.map((c: any) => String(c.id ?? c.code)); }
+  bkNone(k: any) { const r=this.bkRule(k); r.allowed=[]; r.defaultCode=''; }
+  bkHas(k: any, c: any): boolean { return (this.bkRule(k).allowed || []).map(String).includes(String(c.id ?? c.code)); }
+  bkToggle(k: any, c: any) { const r=this.bkRule(k); const id=String(c.id ?? c.code); r.allowed=(r.allowed||[]).map(String); r.allowed = r.allowed.includes(id) ? r.allowed.filter((x:string)=>x!==id) : [...r.allowed,id]; if(!r.allowed.includes(String(r.defaultCode))) r.defaultCode=''; }
+  bkAllowedList(k: any): any[] { return this.constructionKinds.filter((c: any) => this.bkHas(k, c)); }
 
   getWardName(wardId: any): string {
     if (wardId == null || wardId === '') return '-';
@@ -539,6 +612,7 @@ export class HtaxMasterSetupComponent implements OnInit {
   confirmYes() {
     if (this.confirmMode === 'DELETE') { if (this.pendingDelete?.kind === 'RENT_METHOD' && this.editingOverrideId == this.pendingDelete.id) this.editingOverrideId = null; this.doDelete(); return; }
     const cat = this.pendingCategory;
+    if (cat === 'BK_RULES') { this.showConfirm = false; this.doSaveBkRules(); this.pendingCategory = null; return; }
     if (cat === 'RENT_DEFAULT') { this.showConfirm = false; this.doSaveDefaultRentMethod(); this.pendingCategory = null; return; }
     if (cat === 'RENT_OVERRIDE') { this.showConfirm = false; this.doSaveRentOverride(); this.pendingCategory = null; return; }
     if (cat === 'RENT_STRUCTURE') { this.showConfirm = false; this.doSaveRentStructureRates(); this.pendingCategory = null; return; }
