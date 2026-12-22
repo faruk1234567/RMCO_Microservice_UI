@@ -6,6 +6,26 @@
  <button type="button" [class.active]="tab==4" [class.done]="tab>4" (click)="tab=4"><span class="n"><em *ngIf="tab>4">✓</em><em *ngIf="tab<=4">৪</em></span><span class="tab-txt"><b>দেখে নিন + Save</b><small>Preview</small></span></button>
  </div>
  <div class="entry-scroll">
+
+ <!-- ===== ডকুমেন্টেশন সংযুক্তি (সব জায়গায় একই Template) ===== -->
+ <ng-template #docTpl let-h="h" let-label="label">
+  <div class="doc-box">
+   <div class="doc-head">
+    <span class="doc-label">📎 {{label || 'ডকুমেন্টেশন'}}</span>
+    <label class="btn-gal">+ ফাইল যোগ করুন (একাধিক)<input type="file" multiple [accept]="docAccept" (change)="onDocsPicked($event,h)" hidden></label>
+   </div>
+   <div class="doc-list" *ngIf="h.docs?.length">
+    <div class="doc-item" *ngFor="let d of h.docs; let di=index">
+     <span class="doc-ext">{{(d.name.split('.').pop() || 'FILE') | uppercase}}</span>
+     <span class="doc-name">{{d.name}}</span>
+     <small>{{docSize(d.size)}}</small>
+     <button type="button" class="btn-del small" (click)="removeDoc(h,di)">X বাদ</button>
+    </div>
+   </div>
+   <div class="doc-empty" *ngIf="!h.docs?.length">কোনো ফাইল যোগ করা হয়নি</div>
+  </div>
+ </ng-template>
+
  <div *ngIf="tab==1">
  <div class="card">
  <div class="search-hero">
@@ -21,20 +41,60 @@
  <div class="card-title">বাছাই করা হোল্ডিং <span class="step">Holding Number Locked — Manual লেখা যাবে না</span></div>
  <div class="holding-pair"><div><label>হোল্ডিং নম্বর</label><input [value]="form.holdingNo" readonly class="auto"></div><div><label>হোল্ডিং নাম</label><input [value]="form.holdingName" readonly class="auto"></div></div>
  </div>
- <div class="card" *ngIf="holdingLocked">
- <div class="card-title">হোল্ডিং Location <span class="step">মাঠে দাঁড়িয়ে ধরুন — Mobile GPS এ ঠিক আসবে</span></div>
- <div class="loc-wrap">
-  <div class="loc-map" *ngIf="latitude && longitude"><iframe [src]="mapUrl" loading="lazy"></iframe></div>
-  <div class="loc-map loc-empty" *ngIf="!latitude">Location ধরলে এখানে Map আসবে</div>
+  <div class="card" *ngIf="holdingLocked">
+  <div class="loc-ask">
+   <span class="loc-ask-q">📍 Location দেখতে চান?</span>
+   <label class="loc-radio" [class.on]="locationChoice=='YES'">
+    <input type="radio" name="locationChoice" value="YES" [(ngModel)]="locationChoice" [ngModelOptions]="{standalone:true}"> হ্যাঁ
+   </label>
+   <label class="loc-radio" [class.on]="locationChoice=='NO'">
+    <input type="radio" name="locationChoice" value="NO" [(ngModel)]="locationChoice" [ngModelOptions]="{standalone:true}"> না
+   </label>
+  </div>
+ </div>
+ <div class="card" *ngIf="holdingLocked && locationChoice=='YES'">
+ <div class="card-title">📍 হোল্ডিংয়ের অবস্থান (Location) <span class="step">হোল্ডিংয়ের সামনে দাঁড়িয়ে ধরলে সবচেয়ে সঠিক হয়</span><button type="button" class="btn-del sm" (click)="hideLocationCard()">✕ বাদ দিন</button></div>
+ <div class="loc-toolbar">
+  <span class="loc-tb-label">ম্যাপের সাইজ:</span>
+  <div class="bx-seg loc-seg">
+   <button type="button" [class.on]="mapSize=='S'" (click)="setMapSize('S')">ছোট</button>
+   <button type="button" [class.on]="mapSize=='M'" (click)="setMapSize('M')">মাঝারি</button>
+   <button type="button" [class.on]="mapSize=='L'" (click)="setMapSize('L')">বড়</button>
+  </div>
+  <label class="loc-pin"><input type="checkbox" [checked]="mapSizePinned" (change)="togglePinMapSize($event)"> 📌 এই সাইজ সবসময় রাখুন</label>
+ </div>
+ <div class="loc-wrap" [class.loc-wide]="mapSize=='L'">
+  <div class="loc-left">
+   <div class="loc-map" [style.height.px]="mapHeight()" *ngIf="latitude && longitude"><iframe [src]="mapUrl" loading="lazy"></iframe></div>
+   <div class="loc-map loc-empty" [style.height.px]="mapHeight()" *ngIf="!latitude">Location ধরলে এখানে ম্যাপ আসবে</div>
+   <p class="loc-legend" *ngIf="latitude">📍 <b>সবুজ পিন</b> = Location ধরার সময় আপনি যেখানে ছিলেন। পিন ভুল জায়গায় মনে হলে <b>"আবার Location ধরুন"</b> চাপুন।</p>
+  </div>
   <div class="loc-info">
-   <button type="button" class="btn-search" (click)="captureLocation()" [disabled]="locating">{{locating ? 'Location ধরা হচ্ছে…' : (latitude ? 'আবার Location ধরুন' : 'Location ধরুন')}}</button>
-   <p class="loc-hint" *ngIf="locating">Browser Permission চাইলে Allow দেন</p>
-   <div class="loc-rows" *ngIf="latitude">
-    <div><span>Latitude</span><b>{{latitude}}</b></div>
-    <div><span>Longitude</span><b>{{longitude}}</b></div>
-    <div><span>Accuracy</span><b>{{locationAccuracy}} মিটার</b><em class="loc-badge" [class.good]="locationAccuracy<=20" [class.mid]="locationAccuracy>20 && locationAccuracy<=100" [class.bad]="locationAccuracy>100">{{locationAccuracy<=20 ? 'খুব ভালো' : locationAccuracy<=100 ? 'মোটামুটি' : 'দুর্বল — Mobile এ ধরুন'}}</em></div>
-    <div><span>ধরা সময়</span><b>{{locationCapturedAt}}</b></div>
+   <div class="loc-status empty" *ngIf="!latitude">
+    <span class="loc-ico">i</span>
+    <div><b>এখনো Location ধরা হয়নি</b><span>নিচের বোতাম চাপলে এই ডিভাইসের বর্তমান অবস্থান ধরা হবে। Browser অনুমতি চাইলে "Allow" দিন।</span></div>
    </div>
+   <div class="loc-status" *ngIf="latitude" [class.good]="locQuality()=='good'" [class.mid]="locQuality()=='mid'" [class.bad]="locQuality()=='bad'">
+    <span class="loc-ico">{{locQuality()=='good' ? '✓' : '!'}}</span>
+    <div><b>{{locQualityTitle()}}</b><span>{{locQualityAdvice()}}</span></div>
+   </div>
+   <div class="loc-meter" *ngIf="latitude">
+    <div class="loc-bar"><i class="g"></i><i class="m"></i><i class="r"></i><em class="loc-mark" [style.left.%]="locMarkPct()"></em></div>
+    <div class="loc-bar-lbl"><span>খুব সঠিক</span><span>মোটামুটি</span><span>কম সঠিক</span></div>
+    <p class="loc-acc">পিন আসল জায়গা থেকে প্রায় <b>{{locationAccuracy}} মিটার</b> পর্যন্ত এদিক-ওদিক হতে পারে</p>
+   </div>
+   <p class="loc-time" *ngIf="latitude">🕒 ধরা হয়েছে: {{locationCapturedText || locationCapturedAt}}</p>
+   <button type="button" class="btn-search" (click)="captureLocation()" [disabled]="locating">{{locating ? 'Location ধরা হচ্ছে…' : (latitude ? '🔄 আবার Location ধরুন' : '📍 Location ধরুন')}}</button>
+   <p class="loc-hint" *ngIf="locating">Browser অনুমতি চাইলে "Allow" দিন…</p>
+   <div class="loc-links" *ngIf="latitude">
+    <a [href]="googleMapsUrl()" target="_blank" rel="noopener">🗺 Google Maps এ দেখুন</a>
+    <button type="button" class="loc-copy" (click)="copyCoords()">{{copied ? '✓ কপি হয়েছে' : '📋 কপি করুন'}}</button>
+   </div>
+   <details class="loc-tech" *ngIf="latitude">
+    <summary>প্রযুক্তিগত তথ্য দেখুন (Latitude / Longitude)</summary>
+    <div><span>অক্ষাংশ (Latitude)</span><b>{{latitude}}</b></div>
+    <div><span>দ্রাঘিমাংশ (Longitude)</span><b>{{longitude}}</b></div>
+   </details>
    <p class="loc-error" *ngIf="locationError">{{locationError}}</p>
   </div>
  </div>
@@ -96,18 +156,20 @@
     <div class="bx-f" *ngIf="b.buildingKind && !canAddFloor(b) && !canAddUnit(b)"><label>ক্ষেত্রফল (বর্গফুট)</label><input [value]="b.totalFloorArea || ''" readonly class="auto"></div>
     <div class="bx-f" *ngIf="showLift(b)"><label>লিফট আছে?</label><select [(ngModel)]="b.hasLift" [ngModelOptions]="{standalone:true}"><option value="">না</option><option value="YES">হ্যাঁ</option></select></div>
    </div>
-   <div class="bx-photo">
+   <div class="bx-media-row">
+   <div class="bx-photo bx-media-item">
     <span class="bx-photo-label">ভবনের ছবি</span>
     <span class="photo-preview" *ngIf="b.photo"><img [src]="b.photo"><button type="button" class="btn-del small" (click)="removePhoto('BUILDING',bi)">ছবি বাদ</button></span>
     <span class="photo-btns" *ngIf="!b.photo"><button type="button" class="btn-cam" (click)="openCamera('BUILDING',bi)">Camera</button><label class="btn-gal">Gallery / File<input type="file" accept="image/*" (change)="onFilePhoto($event,'BUILDING',bi)" hidden></label></span>
    </div>
-   <div class="bx-photo" style="margin-top:10px">
+   <div class="bx-photo bx-media-item">
  <span class="bx-photo-label">ভবনের Location</span>
  <button type="button" class="btn-cam" (click)="captureBuildingLocation(b)" [disabled]="b.locating">{{b.locating ? 'Location ধরা হচ্ছে…' : (b.latitude ? 'আবার Location ধরুন' : 'Location ধরুন')}}</button>
  <button type="button" class="btn-gal" *ngIf="b.latitude" (click)="clearBuildingLocation(b)">বাদ দিন</button>
- <span *ngIf="b.latitude" style="font-size:13px;font-weight:700;color:#0B3D2E">{{b.latitude}}, {{b.longitude}} · Accuracy {{b.locationAccuracy}} মিটার</span>
+ <span *ngIf="b.latitude" class="loc-chip" [class.good]="b.locationAccuracy<=20" [class.mid]="b.locationAccuracy>20 && b.locationAccuracy<=100" [class.bad]="b.locationAccuracy>100">✓ ধরা হয়েছে · {{bldQualityText(b.locationAccuracy)}} (প্রায় {{b.locationAccuracy}} মি. এদিক-ওদিক)</span>
  <span *ngIf="b.locationError" style="font-size:13px;font-weight:700;color:#B3261E">{{b.locationError}}</span>
 </div>
+   </div>
 <div *ngIf="b.latitude" style="margin-top:10px;border:1px solid #B9C2BE;border-radius:6px;overflow:hidden">
  <iframe [src]="b.mapUrl" loading="lazy" style="width:100%;height:260px;border:0;display:block"></iframe>
 </div>
@@ -137,9 +199,10 @@
     <div class="bx-mode" *ngIf="canAddUnit(b)">
      <span class="bx-mode-label">এই ফ্লোরে কয়টি ইউনিট?</span>
      <div class="bx-seg">
-      <button type="button" [class.on]="f.unitMode=='SINGLE'" (click)="setFloorMode(f,'SINGLE')">সিঙ্গেল ইউনিট</button>
-      <button type="button" [class.on]="f.unitMode=='MULTI'" (click)="setFloorMode(f,'MULTI')">মাল্টিপল ইউনিট</button>
+      <button type="button" [class.on]="f.unitMode=='SINGLE'" (click)="setFloorMode(f,'SINGLE')"><span class="bx-tick" *ngIf="f.unitMode=='SINGLE'">✓</span>সিঙ্গেল ইউনিট</button>
+      <button type="button" [class.on]="f.unitMode=='MULTI'" (click)="setFloorMode(f,'MULTI')"><span class="bx-tick" *ngIf="f.unitMode=='MULTI'">✓</span>মাল্টিপল ইউনিট</button>
      </div>
+     <span class="bx-cur" *ngIf="f.unitMode">এখন আপনি আছেন: <b>{{modeName(f.unitMode)}}</b></span>
     </div>
     <div class="bx-hint" *ngIf="!floorMode(b,f)">সিঙ্গেল ইউনিট অথবা মাল্টিপল ইউনিট, একটা বাছুন।</div>
 
@@ -168,6 +231,19 @@
           <select [(ngModel)]="u.roofUse" [ngModelOptions]="{standalone:true}"><option value="">-- নির্বাচন --</option><option *ngFor="let r of roofUseList()" [value]="r.code || r.id">{{r.nameBn||r.name}}</option></select>
          </div>
         </div>
+
+        <!-- ছাদের ছবি (একাধিক) -->
+        <div class="bx-photo roof-photo-row" *ngIf="u.unitType=='ROOF'">
+         <span class="bx-photo-label">ছাদের ছবি</span>
+         <span class="photo-btns">
+          <button type="button" class="btn-cam" (click)="openCamera('ROOF',-1,u)">Camera</button>
+          <label class="btn-gal">Gallery / File (একাধিক)<input type="file" accept="image/*" multiple (change)="onRoofPhotos($event,u)" hidden></label>
+         </span>
+         <div class="roof-photos" *ngIf="u.photos?.length">
+          <span class="roof-ph" *ngFor="let p of u.photos; let pi=index"><img [src]="p"><button type="button" class="btn-del small" (click)="removeRoofPhoto(u,pi)">X</button></span>
+         </div>
+        </div>
+
         <ng-container *ngTemplateOutlet="areaTpl; context:{u:u, f:f, b:b}"></ng-container>
         <div class="bx-grid" *ngIf="u.unitType=='PARKING'">
          <div class="bx-f"><label>মাসিক ভাড়া (থাকলে)</label><input type="number" [(ngModel)]="u.monthlyRent" [ngModelOptions]="{standalone:true}" (input)="calcUnitValuation(u,f,b)"></div>
@@ -195,6 +271,9 @@
 
         <div class="bx-grid"><div class="bx-f wide"><label>নোট (থাকলে)</label><input [(ngModel)]="u.unitNote" [ngModelOptions]="{standalone:true}"></div></div>
        </ng-container>
+
+       <!-- ডকুমেন্টেশন সংযুক্তি — সব ধরনের ইউনিটে (সিঙ্গেল ও মাল্টিপল দুই মোডেই একই) -->
+       <ng-container *ngTemplateOutlet="docTpl; context:{h:u, label:'নোট / ইউনিটের ডকুমেন্ট'}"></ng-container>
       </div>
      </div>
 
@@ -224,12 +303,16 @@
  <div class="card"><div class="card-title">জমির তথ্য <span class="step">শুধু ভূমি উন্নয়ন কর + নোট</span></div>
  <div class="grid-2 mt"><div><label>ভূমি উন্নয়ন কর (টাকা) </label><input type="number" [(ngModel)]="land.landDevelopmentTax" [ngModelOptions]="{standalone:true}" placeholder="কত টাকা"></div><div><label>জমির নোট </label><input [(ngModel)]="land.landNote" [ngModelOptions]="{standalone:true}" placeholder="যেমন: পিছনে পুকুর — সামনে ফাঁকা"></div></div>
  <div class="photo-box mt"><label>জমির ছবি</label><div class="photo-preview" *ngIf="land.landPhoto"><img [src]="land.landPhoto"><button type="button" class="btn-del small" (click)="removePhoto('LAND')">X ছবি বাদ</button></div><div class="photo-btns" *ngIf="!land.landPhoto"><button type="button" class="btn-cam" (click)="openCamera('LAND')"> Camera দিয়ে তুলুন</button><label class="btn-gal"> Gallery / File<input type="file" accept="image/*" (change)="onFilePhoto($event,'LAND')" hidden></label></div></div>
+ <!-- জমির ডকুমেন্টেশন -->
+ <ng-container *ngTemplateOutlet="docTpl; context:{h:land, label:'জমির ডকুমেন্ট'}"></ng-container>
  </div>
  <div class="card"><div class="card-title">বন্ধকী ঋণ <span class="step">Mortgage — আগের মতো — {{mortgages.length}} টা</span></div>
  <button type="button" class="btn-add" (click)="addMortgage()">+ বন্ধক যোগ করুন</button>
  <div class="person-list" *ngIf="mortgages.length"><div class="person-card" *ngFor="let m of mortgages; let i=index">
  <div class="grid-4"><div><label>ঋণদাতার ধরন</label><select [(ngModel)]="m.lenderKind" [ngModelOptions]="{standalone:true}"><option value="">-- নির্বাচন --</option><option *ngFor="let l of lenderKinds" [value]="l.code">{{l.nameBn||l.name}}</option></select></div><div><label>ঋণদাতার নাম</label><input [(ngModel)]="m.lenderName" [ngModelOptions]="{standalone:true}" placeholder="ব্যাংক / BHBFC"></div><div><label>ঋণের পরিমাণ</label><input type="number" [(ngModel)]="m.loanAmount" [ngModelOptions]="{standalone:true}" (input)="calcInterest(m)"></div><div><label>বাৎসরিক সুদ</label><input type="number" [(ngModel)]="m.annualInterest" [ngModelOptions]="{standalone:true}" (input)="calcInterest(m)"></div></div>
  <div class="grid-4 mt"><div><label>ব্যবসার ধরন</label><input [(ngModel)]="m.businessType" [ngModelOptions]="{standalone:true}" placeholder="হোটেল / হাসপাতাল / অফিস"></div><div><label>বন্ধকের নোট </label><input [(ngModel)]="m.note" [ngModelOptions]="{standalone:true}" placeholder="থাকলে লিখুন"></div><div><label>ব্যবসার প্রকৃতি</label><span class="nature-wrap"><button type="button" class="nature-btn" [class.on]="m.businessNature=='COMMERCIAL'" (click)="setBusinessNature(m,'COMMERCIAL')">বাণিজ্যিক</button><button type="button" class="nature-btn" [class.on]="m.businessNature=='NON_COMMERCIAL'" (click)="setBusinessNature(m,'NON_COMMERCIAL')">অবাণিজ্যিক</button></span></div></div>
+ <!-- বন্ধকের ডকুমেন্টেশন -->
+ <ng-container *ngTemplateOutlet="docTpl; context:{h:m, label:'বন্ধকের ডকুমেন্ট'}"></ng-container>
  <div class="row-btn mt"><button type="button" class="btn-del" (click)="removeMortgage(i)">বাদ দিন X</button></div>
  </div></div>
  <p class="hint" *ngIf="!mortgages.length">বন্ধক না থাকলে এই ধাপ খালি রেখে পরের ধাপে যান</p>
@@ -243,6 +326,14 @@
  <div class="preview-list" *ngFor="let b of buildings"><b> {{b.buildingName}}</b> — NAV ৳ {{getBuildingNav(b) | number}}<div *ngFor="let f of b.floors">— {{f.floorName}}: <span *ngFor="let u of f.units">{{u.unitName}} ({{u.totalArea||0}} বর্গফুট, NAV ৳ {{u.estimatedNav | number}}); </span></div></div>
  </div>
  <div class="footer-btn"><button type="button" class="btn-back" (click)="prev()">← আগের ধাপ</button><button type="button" class="btn-save" (click)="save()" [disabled]="saving">{{saving ? 'Saving...' : '✓ Save করুন'}}</button></div>
+ </div>
+ <div class="camera-modal" *ngIf="modeConfirm">
+  <div class="mode-box">
+   <h3>ট্যাব বদলাতে চান?</h3>
+   <p>আপনি এখন <b>{{modeName(modeConfirm.from)}}</b> ট্যাবে আছেন। <b>{{modeName(modeConfirm.to)}}</b> ট্যাবে গেলে <b>{{modeConfirm.floorName}}</b> এর {{modeName(modeConfirm.from)}} ট্যাবের সব তথ্য, ফাইল ও ছবি মুছে যাবে এবং নতুন করে শুরু হবে।</p>
+   <p class="mode-q">আপনি কি নিশ্চিত?</p>
+   <div class="camera-btns"><button type="button" class="btn-save" (click)="confirmModeChange()">হ্যাঁ, {{modeName(modeConfirm.to)}} এ যান</button><button type="button" class="btn-back" (click)="cancelModeChange()">না, {{modeName(modeConfirm.from)}} এই থাকুন</button></div>
+  </div>
  </div>
  <div class="camera-modal" *ngIf="showCamera"><div class="camera-box"><h3>Camera</h3><video #cameraVideo autoplay playsinline></video><canvas #cameraCanvas hidden></canvas><div class="camera-btns"><button type="button" class="btn-save" (click)="capturePhoto()"> Capture</button><button type="button" class="btn-back" (click)="closeCamera()">বন্ধ করুন</button></div></div></div>
  </div>
@@ -438,4 +529,81 @@ button.result-row:hover{background:#EAF0EC;border-left:4px solid #0B3D2E}
 .nature-wrap{flex:1;display:flex;gap:10px;align-items:center;margin:8px 10px;flex-wrap:wrap}
 .nature-btn{flex:1;min-width:120px;max-width:220px;border:1.5px solid #0B3D2E;background:#F2F6F3;color:#0B3D2E;padding:11px 8px;border-radius:4px;cursor:pointer;font-weight:800;font-size:14px}
 .nature-btn.on{background:#0B3D2E;color:#fff}
+
+/* ----- ডকুমেন্টেশন সংযুক্তি ----- */
+.doc-box{border:1px dashed #8A9790;border-radius:6px;background:#FAFAF8;margin:14px 18px;padding:12px}
+.bx-ubody .doc-box{margin:4px 0 14px}
+.doc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.doc-label{font-size:13px;font-weight:700;color:#34453C}
+.doc-head .btn-gal{margin:0}
+.doc-list{margin-top:10px;border:1px solid #D3D9D5;border-radius:6px;background:#fff;overflow:hidden}
+.doc-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #E3E7E4}
+.doc-item:last-child{border-bottom:0}
+.doc-ext{font-size:11px;font-weight:800;color:#fff;background:#0B3D2E;border-radius:3px;padding:3px 7px;min-width:44px;text-align:center}
+.doc-name{flex:1;min-width:0;font-size:13.5px;font-weight:600;word-break:break-all}
+.doc-item small{color:#6B7A72;white-space:nowrap}
+.doc-empty{margin-top:8px;font-size:12.5px;color:#6B7A72}
+
+/* ----- ছাদের ছবি (একাধিক) ----- */
+.roof-photo-row{margin:4px 0 14px}
+.roof-photos{display:flex;gap:8px;flex-wrap:wrap;width:100%;margin-top:6px}
+.roof-ph{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.roof-ph img{width:96px;height:72px;object-fit:cover;border-radius:4px;border:1px solid #D3D9D5}
+
+/* ----- ট্যাব বদলের স্পষ্ট চিহ্ন ও মেসেজ বক্স ----- */
+.bx-seg button{display:inline-flex;align-items:center;gap:6px}
+.bx-tick{font-weight:800;color:#E8D9B0}
+.bx-cur{font-size:13px;color:#34453C;background:#EAF0EC;border:1px solid #C6CDC9;border-radius:4px;padding:6px 10px}
+.bx-cur b{color:#0B3D2E}
+.mode-box{background:#fff;border-radius:8px;padding:22px 24px;max-width:480px;width:92vw;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.mode-box h3{margin:0 0 10px;color:#0B3D2E;font-size:18px}
+.mode-box p{margin:0 0 10px;font-size:15px;line-height:1.6;padding:0;border:0}
+.mode-box .mode-q{font-weight:800;color:#7A1F1F}
+.mode-box .camera-btns{flex-wrap:wrap}
+
+/* ----- ভবনের ছবি + Location এক লাইনে ----- */
+.bx-media-row{display:flex;gap:14px;flex-wrap:wrap;align-items:stretch;margin-top:4px}
+.bx-media-item{flex:1 1 340px;border:1px solid #D3D9D5;border-radius:6px;background:#FAFAF8;padding:10px 14px;min-height:54px}
+.bx-media-item .bx-photo-label{min-width:90px}
+
+/* ----- Location কার্ড: সহজ ভাষা, ম্যাপের সাইজ নিজের ইচ্ছামতো ----- */
+.loc-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 18px;background:#F8F9F8;border-bottom:1px solid #E3E7E4}
+.loc-tb-label{font-size:13px;font-weight:700;color:#34453C}
+.loc-seg button{padding:7px 16px;font-size:13px}
+.loc-pin{display:flex;align-items:center;gap:6px;margin:0 0 0 auto;font-size:13px;font-weight:600;cursor:pointer}
+.loc-pin input{width:auto}
+.loc-wrap.loc-wide{grid-template-columns:1fr}
+.loc-map{min-height:0}
+.loc-map iframe{min-height:0}
+.loc-legend{font-size:12.5px;color:#48665A;margin:8px 2px 0;padding:0;border:0;line-height:1.5}
+.loc-status{display:flex;gap:12px;align-items:flex-start;border-radius:8px;padding:12px 14px;border:1px solid #D3D9D5;background:#F4F5F4}
+.loc-status b{display:block;font-size:15px;margin-bottom:2px}
+.loc-status span:not(.loc-ico){display:block;font-size:13px;line-height:1.5}
+.loc-ico{flex:0 0 28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:#6B7A72}
+.loc-status.good{background:#E8F5EC;border-color:#B7DEC2;color:#14522A}.loc-status.good .loc-ico{background:#1E8E4A}
+.loc-status.mid{background:#FFF6E0;border-color:#EBD59A;color:#6B4600}.loc-status.mid .loc-ico{background:#D18A00}
+.loc-status.bad{background:#FDEBE9;border-color:#F0C4C0;color:#8E1F17}.loc-status.bad .loc-ico{background:#C62F25}
+.loc-meter{margin:14px 0 4px}
+.loc-bar{position:relative;display:flex;height:10px;border-radius:999px;overflow:hidden}
+.loc-bar i{flex:1}.loc-bar .g{background:#1E8E4A}.loc-bar .m{background:#E0A81A}.loc-bar .r{background:#C62F25}
+.loc-mark{position:absolute;top:-3px;width:4px;height:16px;background:#1A2A24;border-radius:2px;transform:translateX(-2px);box-shadow:0 0 0 2px #fff}
+.loc-bar-lbl{display:flex;justify-content:space-between;font-size:11.5px;color:#6B7A72;margin-top:5px}
+.loc-acc{font-size:13px;margin:8px 0 0;padding:0;border:0;color:#34453C}
+.loc-time{font-size:13px;color:#48665A;margin:10px 0 12px;padding:0;border:0}
+.loc-links{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.loc-links a{font-size:13px;font-weight:700;color:#0B3D2E;text-decoration:none;border:1px solid #C6CDC9;border-radius:4px;padding:7px 11px;background:#fff}
+.loc-copy{font-size:13px;font-weight:700;color:#0B3D2E;border:1px solid #C6CDC9;border-radius:4px;padding:7px 11px;background:#fff;cursor:pointer}
+.loc-tech{margin-top:12px;font-size:13px;color:#48665A}
+.loc-tech summary{cursor:pointer;font-weight:700}
+.loc-tech div{display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed #D3D9D5}
+.loc-tech span{min-width:170px}
+.loc-chip{font-size:13px;font-weight:700;border-radius:999px;padding:5px 12px;background:#E8F5EC;color:#14522A}
+.loc-chip.mid{background:#FFF6E0;color:#6B4600}.loc-chip.bad{background:#FDEBE9;color:#8E1F17}
+/* ----- Location দেখতে চান? হ্যাঁ / না ----- */
+.loc-ask{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px}
+.loc-ask-q{font-size:15px;font-weight:800;color:#0B3D2E}
+.loc-radio{display:inline-flex;align-items:center;gap:8px;margin:0;border:1.5px solid #0B3D2E;background:#F2F6F3;color:#0B3D2E;padding:9px 20px;border-radius:999px;cursor:pointer;font-weight:800;font-size:14px}
+.loc-radio input{width:auto;margin:0;accent-color:#0B3D2E}
+.loc-radio.on{background:#0B3D2E;color:#fff}
+.loc-radio.on input{accent-color:#fff}
 </style>
